@@ -1439,7 +1439,7 @@ private lemma lo2 (z : ℂ) (hz : 1 ≤ z.re) : log ‖Gamma z‖ ≤ z.re * log
     rw [norm_prod]
     calc ∏ k ∈ Finset.range m, ‖z₀ + (k : ℂ)‖
         ≤ ∏ _k ∈ Finset.range m, (‖z‖ + 2) := by
-          refine Finset.prod_le_prod (fun _ _ => norm_nonneg _) fun k hk => ?_
+          refine Finset.prod_le_prod₀ (fun _ _ => norm_nonneg _) fun k hk => ?_
           have qp : (k : ℝ) ≤ (m : ℝ) := by exact_mod_cast (Finset.mem_range.mp hk).le
           have qm : 0 ≤ (z₀ + (k : ℂ)).re := by
             simp; have : (0 : ℝ) ≤ (k : ℝ) := Nat.cast_nonneg k; linarith

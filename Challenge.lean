@@ -5,6 +5,8 @@ public import Mathlib.NumberTheory.LSeries.RiemannZeta
 
 @[expose] public section
 
+set_option maxSynthPendingDepth 3
+
 namespace OeisA380117
 
 /-- The exponential von Mangoldt function (OEIS A014963): `p` when `k = p^e` (`e >= 1`) is a
