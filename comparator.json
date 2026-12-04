@@ -1,0 +1,32 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "OeisA380117.expMangoldt_eq_mapleExpLambda",
+    "OeisA380117.sumProperPrimePow_eq_eldar",
+    "OeisA380117.a_step",
+    "OeisA380117.a_eq_primeCount_sub_properPrimePowers",
+    "OeisA380117.a_eq_primeCount_sub_exponent_sum",
+    "OeisA380117.a_initial_sign_witnesses",
+    "OeisA380117.abs_higherPrimePowerBias_le",
+    "OeisA380117.riemannZeta_neg_on_unit_interval",
+    "OeisA380117.completedXi_entire_and_symm",
+    "OeisA380117.zetaZeroCount_jensen_lower_bound",
+    "OeisA380117.zetaZeroSup_mem_Icc",
+    "OeisA380117.seqMellin_logDeriv_decomposition",
+    "OeisA380117.a_offCritical_oscillation",
+    "OeisA380117.a_critical_fejer_oscillation",
+    "OeisA380117.a_unconditional_super_bias_oscillation",
+    "OeisA380117.a_unconditional_exponent_oscillation",
+    "OeisA380117.primeSquareRace_unconditional_oscillation",
+    "OeisA380117.primeCount_sq_sub_sumPrimes_oscillation",
+    "OeisA380117.a_sign_changes_infinitely_often",
+    "OeisA380117.a_strict_sign_alternation"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

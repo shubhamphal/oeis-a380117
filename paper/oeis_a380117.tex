@@ -1,0 +1,1170 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage[expansion=false]{microtype}
+\usepackage[margin=1in]{geometry}
+\usepackage[hidelinks,hypertexnames=false]{hyperref}
+
+\DeclareRobustCommand{\leandecl}[1]{\texttt{#1}}
+
+\theoremstyle{plain}
+\newtheorem*{manualtheoreminner}{Theorem \manualnum}
+\newenvironment{manualtheorem}[1]{\def\manualnum{#1}\begin{manualtheoreminner}}{\end{manualtheoreminner}}
+\newtheorem*{manualpropositioninner}{Proposition \manualnum}
+\newenvironment{manualproposition}[1]{\def\manualnum{#1}\begin{manualpropositioninner}}{\end{manualpropositioninner}}
+\newtheorem*{manuallemmainner}{Lemma \manualnum}
+\newenvironment{manuallemma}[1]{\def\manualnum{#1}\begin{manuallemmainner}}{\end{manuallemmainner}}
+\newtheorem*{manualcorollaryinner}{Corollary \manualnum}
+\newenvironment{manualcorollary}[1]{\def\manualnum{#1}\begin{manualcorollaryinner}}{\end{manualcorollaryinner}}
+
+\theoremstyle{definition}
+\newtheorem*{manualdefinitioninner}{Definition \manualnum}
+\newenvironment{manualdefinition}[1]{\def\manualnum{#1}\begin{manualdefinitioninner}}{\end{manualdefinitioninner}}
+
+\theoremstyle{remark}
+\newtheorem*{manualremarkinner}{Remark \manualnum}
+\newenvironment{manualremark}[1]{\def\manualnum{#1}\begin{manualremarkinner}}{\end{manualremarkinner}}
+
+\emergencystretch=1.5em
+\allowdisplaybreaks
+\urlstyle{tt}
+
+\title[Sign Changes and Super-Bias Oscillations of OEIS A380117]{Unconditional Sign Changes and Super-Bias Oscillations of OEIS A380117 and the Prime-Counting versus Prime-Sum Race}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+
+\subjclass[2020]{Primary 11N05, 11M26; Secondary 11M06, 11A25}
+\keywords{OEIS A380117, OEIS A380118, sign changes of arithmetic sequences, comparative prime number theory, sum of primes, prime-counting function, Riemann zeta function, Landau positivity theorem, Fejer kernel, Littlewood--Ingham oscillation method}
+
+\begin{document}
+
+\begin{abstract}
+Let $\Lambda$ denote the von Mangoldt function, and define for each integer $n \ge 1$ the arithmetic sequence
+\begin{align*}
+a(n) = n - \sum_{\substack{1 \le k \le n \\ k = p^e,\, e \ge 2}} p = \pi(n) - \sum_{\substack{p^e \le n \\ e \ge 2}} (p - 1),
+\end{align*}
+
+entered into the On-Line Encyclopedia of Integer Sequences as sequence A380117 (with title \leandecl{a(n) = n - A380118(n).\allowbreak{}}) by Peter Luschny on January 30, 2025, together with the conjecture that the sign of $a(n)$ changes infinitely often. Isolating the quadratic prime-power layer exhibits $a(n)$ as a compact perturbation of the prime-counting versus prime-sum race: $a(n) = \Delta(n) + R(n)$, where $\Delta(n) = \pi(n) - \sum_{p^2 \le n} p$ and $|R(n)| \le 4 n^{2/3}$ for all $n \ge 1$. Under the Prime Number Theorem the leading $\mathrm{Li}(n) = n / \log n + O(n / (\log n)^2)$ terms of $\pi(n)$ and $\sum_{p \le \sqrt{n}} p$ cancel identically because $2 \int_2^{\sqrt{n}} t \, dt / \log(t^2) = \int_4^n du / \log u$, while the quadratic layer carries a persistent positive Chebyshev bias of size $+\frac{2}{3} n^{3/4} / \log n$ from the pole of $-2 \zeta'(4s - 2) / \zeta(4s - 2)$ at $s = 3/4$. We prove unconditionally that for every real constant $K$, both inequalities
+\[
+a(n) > \frac{K n^{3/4}}{\log n} \qquad \text{and} \qquad a(n) < -\frac{K n^{3/4}}{\log n}
+\]
+
+hold for infinitely many integers $n \ge 2$, and that for every $\sigma < (1 + \Theta) / 2$, where $\Theta = \sup\{\mathrm{Re}(\rho) : \zeta(\rho) = 0,\, 0 < \mathrm{Re}(\rho) < 1\} \in [1/2, 1]$, both $a(n) > n^{\sigma}$ and $a(n) < -n^{\sigma}$ hold infinitely often. In particular, $a(n)$ assumes strictly positive and strictly negative values infinitely often, resolving Luschny's conjecture unconditionally, and the same two-sided super-bias oscillations hold for $\Delta(n) = \pi(n) - \sum_{p^2 \le n} p$ at scale $n^{3/4} / \log n$ and for $\pi(m^2) - \sum_{p \le m} p$ at scale $m^{3/2} / \log m$. The proof combines an exact Mellin logarithmic-derivative identity cancelling the logarithmic singularities at $s = 1$, a dyadic midpoint pole non-cancellation argument paired with Landau's positivity theorem when $\Theta > 1/2$, and an unconditional Fejer-Poisson-Dirichlet oscillation argument driven by a self-contained averaged-Jensen Riemann-von Mangoldt zero-density lower bound when $\Theta = 1/2$. All definitions, analytic estimates, and main theorems have been machine-verified from first principles in Lean 4 with Mathlib in \leandecl{OeisA380117.\allowbreak{}lean}.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and Main Results}
+
+\subsection{The sequence A380117 and the prime-counting versus prime-sum race}
+
+Recall that the exponentiated von Mangoldt function $\mathrm{A014963}(k) = \exp(\Lambda(k))$ takes the value $p$ when $k = p^e$ is a prime power with prime base $p$ and exponent $e \ge 1$, and takes the value $1$ when $k$ is not a prime power (including $k = 1$). Let $\mathrm{A061397}(k)$ equal $p$ when $k = p$ is prime and $0$ otherwise. On January 30, 2025, Peter Luschny introduced the companion sequences A380118 \cite{ref10} (titled \leandecl{a(n) = Sum\_\allowbreak{}\{k=1.\allowbreak{}.\allowbreak{}n\} (A014963(k) - A061397(k)).\allowbreak{}}) and A380117 \cite{ref9} (titled \leandecl{a(n) = n - A380118(n).\allowbreak{}}) for integers $n \ge 1$ by setting
+\begin{equation}\tag{1.1}
+B(n) = \mathrm{A380118}(n) = \sum_{k=1}^n \bigl(\exp(\Lambda(k)) - \mathbf{1}_{\mathbb{P}}(k) \, k\bigr), \qquad a(n) = \mathrm{A380117}(n) = n - B(n),
+\end{equation}
+
+where $\mathbb{P}$ denotes the set of rational primes. On the same date, Amiram Eldar recorded in \cite{ref10} the decomposition $B(n) = \mathrm{A072107}(n) - \mathrm{A034387}(n)$, separating $\sum_{k \le n} \exp(\Lambda(k))$ into the sum of all primes up to $n$ plus the residual contribution of $1$, proper prime powers, and non-prime-powers. In A380117 \cite{ref9}, Luschny posed the verbatim conjecture:
+\begin{quote}
+\emph{Conjecture: The sign of the terms changes infinitely often.}
+\end{quote}
+
+The arithmetic origin of the delicate oscillation of $a(n)$ becomes transparent upon examining the step difference $a(k) - a(k - 1) = 1 - (\exp(\Lambda(k)) - \mathbf{1}_{\mathbb{P}}(k) \, k)$ across the three mutually exclusive classes of positive integers $k$:
+\begin{enumerate}
+\item If $k = p$ is prime, then $\exp(\Lambda(k)) = p$ and $\mathbf{1}_{\mathbb{P}}(k) \, k = p$, so $a(k) - a(k - 1) = +1$.
+\item If $k = p^e$ is a proper prime power ($p$ prime, $e \ge 2$), then $\exp(\Lambda(k)) = p$ and $\mathbf{1}_{\mathbb{P}}(k) \, k = 0$, so $a(k) - a(k - 1) = 1 - p < 0$.
+\item If $k = 1$ or $k$ is composite with at least two distinct prime factors, then $\exp(\Lambda(k)) = 1$ and $\mathbf{1}_{\mathbb{P}}(k) \, k = 0$, so $a(k) - a(k - 1) = 0$.
+\end{enumerate}
+
+Summing over $1 \le k \le n$ and stratifying proper prime powers by their exponent $e \ge 2$ yields the exact identity
+\begin{equation}\tag{1.2}
+\begin{aligned}
+a(n) = \pi(n) - \sum_{\substack{p^e \le n \\ e \ge 2}} (p - 1) = \pi(n) - \sum_{e=2}^{\lfloor \log_2 n \rfloor} \sum_{p \le n^{1/e}} (p - 1),
+\end{aligned}
+\end{equation}
+
+where $\pi(n) = |\{p \in \mathbb{P} : p \le n\}|$. Writing $S(m) = \sum_{p \le m} p$ for the sum of primes up to $m$ (related to A034387 and to A182936, which records $\pi(m^2) - S(m)$ at prime-indexed points), the $e = 2$ contribution in (1.2) is $\sum_{p \le \lfloor \sqrt{n} \rfloor} (p - 1) = S(\lfloor \sqrt{n} \rfloor) - \pi(\lfloor \sqrt{n} \rfloor)$. We therefore decompose
+\begin{equation}\tag{1.3}
+a(n) = \Delta(n) + R(n), \qquad \Delta(n) = \pi(n) - S(\lfloor \sqrt{n} \rfloor), \qquad R(n) = \pi(\lfloor \sqrt{n} \rfloor) - \sum_{e=3}^{\lfloor \log_2 n \rfloor} \sum_{p \le n^{1/e}} (p - 1).
+\end{equation}
+
+Two competing analytic phenomena govern (1.3), and together explain why sign changes of $a(n)$ are genuinely subtle:
+\begin{itemize}
+\item \textbf{Exact cancellation of every main-term order in $\mathrm{Li}(n)$.} Using the logarithmic integral $\mathrm{Li}(x) = \int_2^x dt / \log t$, the substitution $u = t^2$ ($du = 2 t \, dt$, $\log u = 2 \log t$) gives
+\begin{equation}\tag{1.4}
+\int_2^{\sqrt{n}} \frac{t \, dt}{\log t} = \int_4^n \frac{du}{\log u} = \mathrm{Li}(n) - \mathrm{Li}(4).
+\end{equation}
+\end{itemize}
+
+Hence the classical asymptotic expansion of $S(\sqrt{n})$ (studied with explicit error terms by Deleglise and Nicolas \cite{ref2,ref3} and Axler \cite{ref1}) has the \emph{identical} logarithmic integral main term $\mathrm{Li}(n) \sim n / \log n + n / (\log n)^2 + 2 n / (\log n)^3 + \dots$ as $\pi(n)$. The entire smooth main term of order $n / (\log n)^A$ cancels in $\Delta(n)$ for every $A \ge 1$.
+\begin{itemize}
+\item \textbf{A positive Chebyshev bias of order $n^{3/4} / \log n$ opposing the Riemann-zero fluctuations.} Under the Riemann Hypothesis (RH), $\pi(n) = \mathrm{Li}(n) - \frac{1}{2} \mathrm{Li}(n^{1/2}) + O(n^{1/2} \log n)$ contributes fluctuations only at scale $n^{1/2}$, whereas summing $p$ over $p \le \sqrt{n}$ amplifies the Riemann-zero fluctuations of $\pi(y)$ by a factor of $y \asymp n^{1/2}$:
+\begin{equation}\tag{1.5}
+S(\sqrt{n}) = \mathrm{Li}(n) - \frac{2}{3} \frac{n^{3/4}}{\log n}\bigl(1 + o(1)\bigr) - \sum_{\rho = \frac{1}{2} + i \gamma} \frac{n^{\frac{3}{4} + i \frac{\gamma}{2}}}{(\frac{3}{2} + i \gamma) \log(\sqrt{n})} + O\bigl(n^{2/3}\bigr).
+\end{equation}
+\end{itemize}
+
+Subtracting (1.5) from $\pi(n)$ leaves $\Delta(n)$ dominated at scale $n^{3/4} / \log n$ by a deterministic \emph{positive} drift $+\frac{2}{3} n^{3/4} / \log n$ competing against the conditionally convergent oscillatory sum $+2 \sum_{\gamma > 0} \mathrm{Re}\bigl(n^{i \gamma / 2} / (\frac{3}{4} + i \frac{\gamma}{2})\bigr) n^{3/4} / \log n$. Meanwhile, $R(n) = -\frac{3}{2} n^{2/3} / \log n + O(n^{2/3} / (\log n)^2)$ is strictly negative at moderate scales (driving the early negative dips of $a(n)$ beginning at $a(27) = -2$), before becoming negligible relative to $n^{3/4} / \log n$ as $n \to \infty$. Empirically (Section~7, Table~2), the positive bias causes the proportion of positive values of $a(n)$ on $[1, N]$ to climb from $49.9\%$ at $N = 10^3$ to $61.5\%$ at $N = 10^4$, $72.6\%$ at $N = 10^5$, and $83.3\%$ at $N = 10^6$, giving a strong visual impression that $a(n)$ might eventually remain positive once $n^{3/4} / \log n$ overwhelms $n^{2/3} / \log n$.
+
+\subsection{Statement of main results}
+
+Let
+\begin{equation}\tag{1.6}
+\Theta = \sup\bigl\{\mathrm{Re}(\rho) : \zeta(\rho) = 0,\; 0 < \mathrm{Re}(\rho) < 1\bigr\} \in \Bigl[\frac{1}{2}, 1\Bigr]
+\end{equation}
+
+denote the supremum of the real parts of the nontrivial zeros of the Riemann zeta function $\zeta(s)$. Notice that under the rescaling $\rho \mapsto s_\rho = (1 + \rho) / 2$, a nontrivial zero of $\zeta(2s - 1)$ with real part $\mathrm{Re}(\rho)$ produces a singularity at $\mathrm{Re}(s_\rho) = (1 + \mathrm{Re}(\rho)) / 2 \in (3/4, 1)$ when $\mathrm{Re}(\rho) > 1/2$, and on the shifted critical line $\mathrm{Re}(s_\rho) = 3/4$ when $\mathrm{Re}(\rho) = 1/2$. In particular, $(1 + \Theta) / 2 \in [3/4, 1]$, with equality $(1 + \Theta) / 2 = 3/4$ if and only if the Riemann Hypothesis holds.
+
+Our first main theorem establishes unconditionally that $a(n)$ defeats its $+\frac{2}{3} n^{3/4} / \log n$ Chebyshev bias by an arbitrarily large multiplicative factor in \emph{both} directions infinitely often, and attains the sharp exponent $(1 + \Theta) / 2 - \varepsilon$ whenever $\Theta > 1/2$.
+
+\textbf{Theorem~1.1} (Unconditional super-bias and critical-exponent oscillations of OEIS A380117; \leandecl{a\_\allowbreak{}unconditional\_\allowbreak{}super\_\allowbreak{}bias\_\allowbreak{}oscillation} and \leandecl{a\_\allowbreak{}unconditional\_\allowbreak{}exponent\_\allowbreak{}oscillation}).
+
+\emph{(a) For every real number $K \in \mathbb{R}$, each of the sets}
+\[
+\Bigl\{n \in \mathbb{N} : n \ge 2 \text{ and } a(n) > \frac{K n^{3/4}}{\log n}\Bigr\}, \qquad \Bigl\{n \in \mathbb{N} : n \ge 2 \text{ and } a(n) < -\frac{K n^{3/4}}{\log n}\Bigr\}
+\]
+
+\emph{is infinite. Equivalently,}
+\begin{equation}\tag{1.7}
+\limsup_{n \to \infty} \frac{a(n) \log n}{n^{3/4}} = +\infty \qquad \text{and} \qquad \liminf_{n \to \infty} \frac{a(n) \log n}{n^{3/4}} = -\infty.
+\end{equation}
+
+\emph{(b) For every real number $\sigma < (1 + \Theta) / 2$, each of the sets}
+\[
+\bigl\{n \in \mathbb{N} : n \ge 1 \text{ and } a(n) > n^{\sigma}\bigr\}, \qquad \bigl\{n \in \mathbb{N} : n \ge 1 \text{ and } a(n) < -n^{\sigma}\bigr\}
+\]
+
+\emph{is infinite.}
+
+Setting $K = 0$ in Theorem~1.1(a) immediately resolves Luschny's conjecture on A380117 \cite{ref9} unconditionally, both in the infinite-set formulation and in the strict alternating-index formulation.
+
+\textbf{Corollary~1.2} (Unconditional resolution of Luschny's conjecture on OEIS A380117; \leandecl{a\_\allowbreak{}sign\_\allowbreak{}changes\_\allowbreak{}infinitely\_\allowbreak{}often}, \leandecl{a\_\allowbreak{}strict\_\allowbreak{}sign\_\allowbreak{}alternation}, and \leandecl{a\_\allowbreak{}initial\_\allowbreak{}sign\_\allowbreak{}witnesses}).
+
+\emph{The sets $\{n \ge 1 : a(n) > 0\}$ and $\{n \ge 1 : a(n) < 0\}$ are both infinite. Equivalently, for every $N \in \mathbb{N}$ there exist integers $m, k$ with $N \le m < k$ such that $a(m) > 0$ and $a(k) < 0$. The first four strict sign transitions of $a(n)$ are witnessed by $a(2) = 1$, $a(24) = 4$, $a(25) = 0$, $a(27) = -2$, $a(41) = 1$, $a(48) = 3$, $a(49) = -3$, $a(71) = 1$, and $a(79) = 3$.}
+
+Because the cubic-and-higher prime-power remainder $R(n)$ satisfies the explicit uniform bound $|R(n)| \le 4 n^{2/3} = o(n^{3/4} / \log n)$ (Proposition~2.3), and because passing from $n \ge 4$ to $m = \lfloor \sqrt{n} \rfloor$ perturbs $\pi(n)$ by at most $n - m^2 \le 2 m \le 2 n^{1/2} = o(n^{3/4} / \log n)$, Theorem~1.1(a) transfers without loss to the pure prime-counting versus prime-sum race $\Delta(n) = \pi(n) - \sum_{p^2 \le n} p$ and to its square-argument specialization $\pi(m^2) - \sum_{p \le m} p$.
+
+\textbf{Theorem~1.3} (Super-bias oscillations of $\Delta(n) = \pi(n) - \sum_{p^2 \le n} p$ and $\pi(m^2) - \sum_{p \le m} p$; see \leandecl{prime\allowbreak{}Square\allowbreak{}Race\_\allowbreak{}unconditional\_\allowbreak{}oscillation}, \leandecl{prime\allowbreak{}Count\_\allowbreak{}sq\_\allowbreak{}sub\_\allowbreak{}sum\allowbreak{}Primes\_\allowbreak{}oscillation}).
+
+\emph{(a) For every $K \in \mathbb{R}$, there exist infinitely many integers $n \ge 2$ with}
+\[
+\pi(n) - \sum_{p^2 \le n} p > \frac{K n^{3/4}}{\log n}
+\]
+
+\emph{and infinitely many integers $n \ge 2$ with}
+\[
+\pi(n) - \sum_{p^2 \le n} p < -\frac{K n^{3/4}}{\log n}.
+\]
+
+\emph{(b) For every $K \in \mathbb{R}$, there exist infinitely many integers $m \ge 2$ with}
+\[
+\pi(m^2) - \sum_{p \le m} p > \frac{K m^{3/2}}{\log m}
+\]
+
+\emph{and infinitely many integers $m \ge 2$ with}
+\[
+\pi(m^2) - \sum_{p \le m} p < -\frac{K m^{3/2}}{\log m}.
+\]
+
+\emph{In particular, both $\pi(n) - \sum_{p^2 \le n} p$ and $\pi(m^2) - \sum_{p \le m} p$ change sign infinitely often.}
+
+The analytic engine behind Theorems 1.1 and 1.3 consists of four standalone results of independent interest, each formalized in full in \leandecl{OeisA380117.\allowbreak{}lean}:
+\begin{enumerate}
+\item \textbf{Exact Mellin logarithmic-derivative decomposition with pole cancellation at $s = 1$ (Theorem~1.4 / Section~4).} For $\mathrm{Re}(s) > 1$, let
+\begin{equation}\tag{1.8}
+F(s) = \int_1^{\infty} a(\lfloor t \rfloor) \, t^{-s - 1} \, dt.
+\end{equation}
+\end{enumerate}
+
+Then $s \mapsto s F(s)$ is holomorphic on $\{\mathrm{Re}(s) > 1\}$ and satisfies
+\begin{equation}\tag{1.9}
+\frac{d}{ds}\bigl(s F(s)\bigr) = \frac{\zeta'(s)}{\zeta(s)} - 2 \, \frac{\zeta'(2s - 1)}{\zeta(2s - 1)} + 2 \, \frac{\zeta'(4s - 2)}{\zeta(4s - 2)} + H(s),
+\end{equation}
+
+where $H(s)$ extends holomorphically to the entire half-plane $\{\mathrm{Re}(s) > 2/3\}$ (\leandecl{seq\allowbreak{}Mellin\_\allowbreak{}log\allowbreak{}Deriv\_\allowbreak{}decomposition}). At $s = 1$, the residue of $\zeta'(s) / \zeta(s)$ is $-1$ while the residue of $-2 \zeta'(2s - 1) / \zeta(2s - 1)$ is $-2 \cdot (-1/2) = +1$, so the two simple poles cancel identically and $\frac{d}{ds}(s F(s))$ extends holomorphically across $s = 1$; this is the exact Mellin avatar of the logarithmic-integral cancellation (1.4). Going one layer deeper, the term $+2 \zeta'(4s - 2) / \zeta(4s - 2)$ has a simple pole at $s = 3/4$ of residue $+2 \cdot (-1/4) = -1/2$, encoding the $+\frac{2}{3} n^{3/4} / \log n$ Chebyshev bias, while $-2 \zeta'(2s - 1) / \zeta(2s - 1)$ has simple poles at $s_\rho = (1 + \rho) / 2$ of residue $-m_\rho$ for every nontrivial zero $\rho$ of $\zeta$ of multiplicity $m_\rho \ge 1$.
+\begin{enumerate}
+\item \textbf{Off-critical-line Landau oscillation with dyadic pole non-cancellation (Theorem~1.5 / Section~5).} If $\Theta > 1/2$, one cannot immediately apply Landau's real-singularity theorem \cite{ref7} to (1.9) at a single zero $\rho_0$ of $\zeta(2s - 1)$ because the positive term $+\zeta'(s) / \zeta(s)$ could in principle vanish at $s_0 = (1 + \rho_0) / 2$ with equal multiplicity and cancel the pole of $-2 \zeta'(2s - 1) / \zeta(2s - 1)$. We eliminate every conceivable cross-cancellation unconditionally by iterating the dyadic midpoint map $w \mapsto (1 + w) / 2$: along the chain $w_j = 1 - (1 - \rho_0) / 2^j \to 1$ ($j \ge 0$), we have $2 w_{j+1} - 1 = w_j$, $\mathrm{Re}(w_j) \ge (1 + \mathrm{Re}(\rho_0)) / 2$ for all $j \ge 1$, $\mathrm{Im}(w_j) = 2^{-j} \mathrm{Im}(\rho_0) \ne 0$, and $\zeta(w_j) \ne 0$ for all sufficiently large $j$ since $(w - 1) \zeta(w) \to 1$ as $w \to 1$. Selecting the minimal index $k \ge 1$ with $\zeta(w_k) \ne 0$ produces an uncancelled simple pole $s_0 = w_k$ of (1.9) with $\mathrm{Re}(s_0) > \sigma$ and $\mathrm{Im}(s_0) \ne 0$, yielding \leandecl{a\_\allowbreak{}offCritical\_\allowbreak{}oscillation}.
+\item \textbf{Sharp averaged-Jensen Riemann-von Mangoldt lower bound (Theorem~1.6 / Section~3).} Let $N(T) = \sum_{0 < \mathrm{Im}(\rho) \le T} m_\rho$ count the nontrivial zeros of $\zeta(s)$ in the upper critical strip $\{0 < \mathrm{Re}(s) < 1,\, 0 < \mathrm{Im}(s) \le T\}$ with multiplicity, where $\xi(s) = \frac{1}{2} s (s - 1) \pi^{-s/2} \Gamma(s/2) \zeta(s)$ is Riemann's completed entire function. We prove (\leandecl{zetaZeroCount\_\allowbreak{}jensen\_\allowbreak{}lower\_\allowbreak{}bound}) that for every $c < 1 / (2 \pi)$ and every $T_0 \in \mathbb{R}$, there exists $T \ge T_0$ such that
+\begin{equation}\tag{1.10}
+N(T) \ge c \, T \log T.
+\end{equation}
+\end{enumerate}
+
+Note that (1.10) achieves the exact Riemann-von Mangoldt leading constant $1 / (2 \pi)$ without contour integration of $\zeta' / \zeta$, without the argument principle, and without Phragmen-Lindelof convexity: averaging Jensen's formula for $\xi$ on the disk $D(2, R)$ over $R \in (R_0, 2 R_0]$ picks up $\frac{1}{2\pi} \int_{-\pi}^{\pi} \frac{1}{2} R |\cos \theta| \log R \, d\theta = \frac{1}{\pi} R \log R$ from the two good half-planes $\{\mathrm{Re}(w) \ge 2\}$ and $\{\mathrm{Re}(w) \le -1\}$ (via Stirling's lower bound and $\xi(1 - w) = \xi(w)$), while the integral of $\log^- |\xi(2 + R e^{i\theta})|$ across the thin critical-strip annulus $\{-3 < \mathrm{Re}(z) < 0,\, R_0 \le |z| \le 2 R_0\}$ collapses into a two-dimensional area integral bounded by $O(R_0^2)$ via local subharmonic mean-value inequalities on covering disks $D(2 + k i, 5)$ of fixed radius $5$.
+\begin{enumerate}
+\item \textbf{Critical-line Fejer-Poisson-Dirichlet oscillation (Theorem~1.7 / Section~6).} Assuming $\Theta = 1/2$, we prove (\leandecl{a\_\allowbreak{}critical\_\allowbreak{}fejer\_\allowbreak{}oscillation}) that for every $K \in \mathbb{R}$, both $a(n) > K n^{3/4} / \log n$ and $a(n) < -K n^{3/4} / \log n$ hold infinitely often. Integrating $-\frac{d}{ds}(s F(s))$ along horizontal rays from $\frac{3}{4} + \eta_1 + i \tau$ down to $\frac{3}{4} + \delta + i \tau$, weighting against the triangular Fejer multiplier $(1 - |\tau| / T) e^{i \tau u}$ on $(-T, T]$, dividing by $s = \frac{3}{4} + \delta + i \tau$, and letting $\delta \to 0^+$ yields a completely unconditional boundary identity pairing the shifted error function $g(e^v) e^{-3v/4} / v$ against the nonnegative Fejer kernel $K_T(u - v) = \frac{2(1 - \cos(T(u - v)))}{T(u - v)^2} \ge 0$. Combining Dirichlet's simultaneous approximation theorem at shifted anchor points $u = q + \varepsilon \pi / T$ ($\varepsilon \in \{+1, -1\}$) with the Riemann-Lebesgue lemma and the divergent harmonic-zero sum $\sum_{0 < \gamma \le 2 T} (1 - \gamma / (2 T)) |\frac{3}{4} + i \frac{\gamma}{2}|^{-1} \asymp (\log T)^2$ derived from (1.10) forces two-sided violation of any one-sided $K n^{3/4} / \log n$ bound.
+\end{enumerate}
+
+\subsection{Relation to prior literature}
+
+The comparative prime number theory of $\pi(x) - \mathrm{Li}(x)$ originates with Littlewood's 1914 theorem \cite{ref8} that $\pi(x) - \mathrm{Li}(x) = \Omega_{\pm}(x^{1/2} \log \log \log x / \log x)$, using Landau's positivity theorem \cite{ref7} off the critical line and Phragmen-Lindelof / explicit-formula arguments on the critical line (see also Hardy and Littlewood \cite[Section~5]{ref4}). In 1936, Ingham \cite{ref6} (building on his tract \cite{ref5} and Wiener-Fejer smoothing; see Montgomery and Vaughan \cite[Section~15.1, Theorem~15.2]{ref12}) replaced the explicit formula by Fejer-kernel smoothing on a finite vertical segment paired with Dirichlet's simultaneous approximation theorem, a technique later made numerically effective for weighted prime sums by Mossinghoff and Trudgian \cite{ref14} and Morrill, Platt, and Trudgian \cite{ref13}; see the comprehensive 2025 annotated bibliography of Martin et al. \cite{ref11} for a survey of prime-number races.
+
+In a separate line of work, Deleglise and Nicolas \cite{ref2,ref3} and Axler \cite{ref1} studied the sum of primes $S(x) = \sum_{p \le x} p$ and its comparison with $\mathrm{Li}(x^2)$, establishing under RH that $|S(x) - \mathrm{Li}(x^2)| \le \frac{5}{24 \pi} x^{3/2} \log x$ for large $x$ \cite{ref2} and relating one-sided inequalities for $\sum_{p \le x} p$ and first-$k$-prime sums to the Riemann Hypothesis \cite{ref3}. To our knowledge, neither Luschny's conjecture on A380117 \cite{ref9} nor the unconditional sign changes and super-$n^{3/4} / \log n$ two-sided oscillations of the prime-counting versus prime-sum difference $\pi(n) - \sum_{p^2 \le n} p$ (where the Mellin transform mixes the two scales $s$, $2s - 1$, and $4s - 2$ with exact pole cancellation at $s = 1$ and potential off-critical zero-pole collisions between $\zeta(s)$ and $\zeta(2s - 1)$) appear in the prior literature.
+
+Methodologically, beyond resolving A380117 and establishing Theorems 1.1 and 1.3, our treatment introduces three technical simplifications that allow the entire analytic argument to be formalized cleanly from first principles: (i) the dyadic midpoint chain $w_j = 1 - (1 - \rho_0) / 2^j$ in Lemma~5.3 eliminating cross-scale zero cancellation between $\zeta(s)$ and $\zeta(2s - 1)$ without invoking zero-free regions; (ii) the averaged-Jensen proof of (1.10) achieving the sharp constant $1 / (2 \pi)$ using only elementary Stirling lower bounds and fixed-radius disk area estimates; and (iii) the logarithmic-derivative integration from $\frac{3}{4} + \eta_1 + i \tau$ to $\frac{3}{4} + \delta + i \tau$ combined with the $\pi / T$-shifted Dirichlet phase alignment $u = q + \varepsilon \pi / T$, which obtains arbitrary multiplicative amplification $\Omega_{\pm}(K n^{3/4} / \log n)$ without requiring the classical nonvanishing of $\zeta(1 + i t)$ away from the already-available region $\mathrm{Re}(4s - 2) = 1$, without contour truncation of Perron's formula, and without growth estimates on $\zeta' / \zeta$ for large $|\tau|$.
+
+\textbf{Remark~1.8} (Conditional $\log \log \log n$ refinement). Using a quantitative choice $T = T(u)$ alongside inhomogeneous Dirichlet approximation of the phases $\gamma_j u / 2 + \arg(\frac{3}{4} + i \frac{\gamma}{2})$ as in Littlewood \cite{ref8}, Ingham \cite{ref6}, and Montgomery and Vaughan \cite[Theorem~15.2]{ref12}, one expects the $\Omega_{\pm}$-envelope in (1.7) to sharpen to $a(n) = \Omega_{\pm}(n^{3/4} \log \log \log n / \log n)$ (since $\int_1^T (N(2t) / t^2) \, dt \asymp (\log T)^2$ and choosing $T \asymp \log u = \log \log n$ yields a single factor $\log \log \log n$ after accounting for the logarithm in the denominator). Because our fixed-$T$, large-$u$ scheme already yields $\limsup a(n) (\log n) / n^{3/4} = +\infty$ and $\liminf a(n) (\log n) / n^{3/4} = -\infty$ for all $K \in \mathbb{R}$ unconditionally with dramatically simpler boundary analysis, we do not pursue the triple-logarithmic factor here.
+
+\subsection{Organization of the paper}
+
+Section~2 proves the combinatorial decompositions of A380118 and A380117 (including Luschny's proper-divisor lcm formula and Eldar's identity), the initial sign-change witnesses, and the uniform $O(n^{2/3})$ bound on $R(n)$. Section~3 establishes the Euler-Maclaurin continuation of $\zeta(s)$ to $\mathrm{Re}(s) > 0$, nonvanishing of $\zeta(\sigma)$ on $(0, 1)$, functional properties and Stirling bounds for $\xi(s)$, the sharp averaged-Jensen lower bound (1.10), the enclosure $\Theta \in [1/2, 1]$, and convergence of $\sum_{\gamma > 0} m_\rho / (9/4 + \gamma^2)$. Section~4 proves the Mellin logarithmic-derivative decomposition (1.9) and the holomorphic continuation of $H(s)$ to $\{\mathrm{Re}(s) > 2/3\}$. Section~5 proves Landau's Mellin positivity theorem from scratch, establishes the dyadic midpoint non-cancellation lemma, and proves the off-critical-line oscillation theorem ($\Theta > 1/2$). Section~6 develops the Fejer kernel, its Fourier inversion, the one-sided Laplace-Fejer simple-pole boundary limit, Dirichlet's simultaneous approximation theorem, and the critical-line oscillation theorem ($\Theta = 1/2$), and then synthesizes Theorems 1.1 and 1.3 and Corollary~1.2. Section~7 presents exact numerical data for $n \le 10^6$, finite-$T$ Fejer amplitude thresholds, and the complete cross-reference to the Lean 4 formalization \leandecl{OeisA380117.\allowbreak{}lean}.
+
+\section{Arithmetic Decomposition and the Higher Prime-Power Remainder}
+
+\subsection{Exact combinatorial identities}
+
+For each integer $k \ge 0$, define the arithmetic functions
+\begin{equation}\tag{2.1}
+\psi_0(k) = \begin{cases} p_{\min}(k) & \text{if } k \text{ is a prime power } p^e \text{ with } e \ge 1, \\ 1 & \text{otherwise,} \end{cases} \qquad \varpi(k) = \begin{cases} k & \text{if } k \in \mathbb{P}, \\ 0 & \text{otherwise,} \end{cases}
+\end{equation}
+
+where $p_{\min}(k)$ is the least prime factor of $k$ (so $p_{\min}(p^e) = p$). Then $\psi_0(k) = \exp(\Lambda(k))$ for all $k \ge 1$, and by (1.1),
+\begin{equation}\tag{2.2}
+B(n) = \sum_{k=1}^n \bigl(\psi_0(k) - \varpi(k)\bigr), \qquad a(n) = (n : \mathbb{Z}) - (B(n) : \mathbb{Z}).
+\end{equation}
+
+In \leandecl{OeisA380117.\allowbreak{}lean}, these are \leandecl{expMangoldt}, \leandecl{primeOrZero}, \leandecl{sum\allowbreak{}Proper\allowbreak{}Prime\allowbreak{}Pow}, and \leandecl{a}, accompanied by \leandecl{prime\allowbreak{}Count} for $\pi(n) = \sum_{1 \le k \le n,\, k \in \mathbb{P}} 1$, \leandecl{sum\allowbreak{}Primes} for $S(m) = \sum_{1 \le p \le m,\, p \in \mathbb{P}} p$, \leandecl{prime\allowbreak{}Square\allowbreak{}Race} for $\Delta(n) = \pi(n) - S(\lfloor \sqrt{n} \rfloor)$, and \leandecl{higher\allowbreak{}Prime\allowbreak{}Power\allowbreak{}Bias} for $R(n) = a(n) - \Delta(n)$.
+
+In the Maple implementation accompanying \cite{ref9,ref10}, $\psi_0(k)$ is computed as $k / L(k)$ where $L(k) = \mathrm{lcm}\{d \in \mathbb{N} : d \mid k,\, 1 < d < k\}$ (with the empty lcm equal to $1$, defined as \leandecl{proper\allowbreak{}Divisor\allowbreak{}Lcm} and \leandecl{maple\allowbreak{}Exp\allowbreak{}Lambda}).
+
+\textbf{Proposition~2.1} (Combinatorial identities for A380118 and A380117; \leandecl{exp\allowbreak{}Mangoldt\_\allowbreak{}eq\_\allowbreak{}maple\allowbreak{}Exp\allowbreak{}Lambda}, \leandecl{sum\allowbreak{}Proper\allowbreak{}Prime\allowbreak{}Pow\_\allowbreak{}eq\_\allowbreak{}eldar}, \leandecl{a\_\allowbreak{}step}, \leandecl{a\_\allowbreak{}eq\_\allowbreak{}prime\allowbreak{}Count\_\allowbreak{}sub\_\allowbreak{}proper\allowbreak{}Prime\allowbreak{}Powers}, and \leandecl{a\_\allowbreak{}eq\_\allowbreak{}prime\allowbreak{}Count\_\allowbreak{}sub\_\allowbreak{}exponent\_\allowbreak{}sum}).
+\begin{enumerate}
+\item \emph{For every integer $k \ge 1$, $\psi_0(k) = k / L(k)$.}
+\item \emph{(Amiram Eldar's identity.) For every $n \in \mathbb{N}$, $B(n) = \sum_{k=1}^n \psi_0(k) - S(n)$.}
+\item \emph{For every $k \in \mathbb{N}$,}
+\begin{equation}\tag{2.3}
+a(k + 1) - a(k) = \begin{cases} 1 & \text{if } k + 1 \in \mathbb{P}, \\ 1 - p_{\min}(k + 1) & \text{if } k + 1 = p^e \text{ with } p \in \mathbb{P},\, e \ge 2, \\ 0 & \text{otherwise.} \end{cases}
+\end{equation}
+\item \emph{For every $n \in \mathbb{N}$,}
+\begin{equation}\tag{2.4}
+\begin{aligned}
+a(n) = \pi(n) - \sum_{\substack{1 \le k \le n \\ k = p^e,\, e \ge 2}} \bigl(p_{\min}(k) - 1\bigr) = \pi(n) - \sum_{e=2}^{\lfloor \log_2 n \rfloor} \sum_{\substack{p \in \mathbb{P} \\ p^e \le n}} (p - 1).
+\end{aligned}
+\end{equation}
+\end{enumerate}
+\begin{proof}
+(1) Distinguish three cases for $k \ge 1$. If $k = 1$, the set of proper nontrivial divisors $D(k) = \{d \mid k : 1 < d < k\}$ is empty, so $L(1) = 1$ and $1 / 1 = 1 = \psi_0(1)$. If $k = p^e$ with $p \in \mathbb{P}$ and $e \ge 1$, then for $e = 1$ we have $D(p) = \emptyset$, $L(p) = 1$, and $p / 1 = p = \psi_0(p)$; for $e \ge 2$, every $d \in D(p^e)$ has the form $p^j$ with $1 \le j \le e - 1$ and therefore divides $p^{e-1}$, while $p^{e-1} \in D(p^e)$ itself since $1 < p \le p^{e-1} < p^e$, so $L(p^e) = p^{e-1}$ and $p^e / p^{e-1} = p = p_{\min}(p^e) = \psi_0(p^e)$. Finally, if $k > 1$ is not a prime power, pick $p = p_{\min}(k)$ and let $e = v_p(k) \ge 1$, so $k = p^e m$ with $\gcd(p^e, m) = 1$ and $m > 1$ (else $k = p^e$ would be a prime power). Then both $p^e$ and $m$ belong to $D(k)$ (since $1 < p^e < k$ and $1 < m < k$), so $p^e \mid L(k)$ and $m \mid L(k)$, whence $k = p^e m \mid L(k)$ by coprimality; conversely every $d \in D(k)$ divides $k$, so $L(k) \mid k$. Thus $L(k) = k$ and $k / L(k) = 1 = \psi_0(k)$.
+
+(2) For every $k \ge 1$, $\varpi(k) \le \psi_0(k)$ (with equality $p = p$ when $k = p \in \mathbb{P}$ and $0 \le \psi_0(k)$ otherwise). Hence the natural-number subtraction in (2.2) distributes over $1 \le k \le n$ without truncation, and $\sum_{k=1}^n \varpi(k) = S(n)$.
+
+(3) From (2.2) and $B(k + 1) = B(k) + (\psi_0(k + 1) - \varpi(k + 1))$ we obtain $a(k + 1) - a(k) = 1 - (\psi_0(k + 1) - \varpi(k + 1))$, which reduces to $1 - (p - p) = 1$ when $k + 1 = p \in \mathbb{P}$, to $1 - (p - 0) = 1 - p$ when $k + 1 = p^e$ with $e \ge 2$, and to $1 - (1 - 0) = 0$ when $k + 1$ is not a prime power.
+
+(4) Telescoping (2.3) from $a(0) = 0$ yields the first equality in (2.4). For the second, the map $(e, p) \mapsto p^e$ is a bijection from $\{(e, p) : 2 \le e \le \lfloor \log_2 n \rfloor,\, p \in \mathbb{P},\, p^e \le n\}$ onto $\{1 \le k \le n : k \text{ is a prime power and } k \notin \mathbb{P}\}$: if $p^e = q^f$ with $p, q \in \mathbb{P}$ and $e, f \ge 2$, then $p = p_{\min}(p^e) = p_{\min}(q^f) = q$ and $e = f$ since $p \ge 2$; conversely, if $k = p^e \le n$ is a non-prime prime power, then $p \in \mathbb{P}$, $e \ge 2$, and $2^e \le p^e \le n$ implies $e \le \lfloor \log_2 n \rfloor$. Under this bijection $p_{\min}(p^e) - 1 = p - 1$, giving (2.4).
+\end{proof}
+
+\textbf{Lemma~2.2} (Initial values and first four strict sign flips; \leandecl{a\_\allowbreak{}initial\_\allowbreak{}sign\_\allowbreak{}witnesses}).
+
+\emph{We have $a(1) = 0$, $a(2) = 1$, $a(24) = 4$, $a(25) = 0$, $a(27) = -2$, $a(41) = 1$, $a(48) = 3$, $a(49) = -3$, $a(71) = 1$, and $a(79) = 3$.}
+\begin{proof}
+Starting from $a(0) = 0$, iterate (2.3) across $1 \le k \le 79$. The proper prime powers in $[1, 79]$ are $4 = 2^2$ ($\Delta a = -1$), $8 = 2^3$ ($-1$), $9 = 3^2$ ($-2$), $16 = 2^4$ ($-1$), $25 = 5^2$ ($-4$), $27 = 3^3$ ($-2$), $32 = 2^5$ ($-1$), $49 = 7^2$ ($-6$), and $64 = 2^6$ ($-1$), while the $22$ primes in $[1, 79]$ each contribute $+1$ and all remaining integers contribute $0$. Thus: $a(1) = 0$; $a(2) = 1$; up to $24$ there are $9$ primes and proper prime powers $4, 8, 9, 16$ contributing $-1 - 1 - 2 - 1 = -5$, giving $a(24) = 4$; $a(25) = 4 - 4 = 0$; $a(26) = 0$ and $a(27) = -2$; in $[28, 41]$ there are $4$ primes ($29, 31, 37, 41$) and sole proper prime power $32$ ($-1$), giving $a(41) = -2 + 4 - 1 = 1$; in $[42, 48]$ there are $2$ primes ($43, 47$) and no proper prime powers, giving $a(48) = 3$; $a(49) = 3 - 6 = -3$; in $[50, 71]$ there are $5$ primes ($53, 59, 61, 67, 71$) and sole proper prime power $64$ ($-1$), giving $a(71) = -3 + 5 - 1 = 1$; in $[72, 79]$ there are $2$ primes ($73, 79$) and no proper prime powers, giving $a(79) = 3$.
+\end{proof}
+
+\subsection{Uniform bound on the cubic-and-higher remainder and linear growth of \texorpdfstring{$a(n)$}{a(n)}}
+
+\textbf{Proposition~2.3} (Explicit $O(n^{2/3})$ bound on $R(n)$ and linear bound on $a(n)$; \leandecl{abs\_\allowbreak{}higher\allowbreak{}Prime\allowbreak{}Power\allowbreak{}Bias\_\allowbreak{}le}).
+
+\emph{For every integer $n \ge 1$, the remainder $R(n) = a(n) - \Delta(n)$ satisfies}
+\begin{equation}\tag{2.5}
+|R(n)| \le 4 n^{2/3}.
+\end{equation}
+
+\emph{Moreover, for every $n \in \mathbb{N}$ (including $n = 0$), $|a(n)| \le 6 n$.}
+\begin{proof}
+When $n = 1$, $\lfloor \log_2 1 \rfloor = 0$ and $R(1) = 0$. For $n \ge 2$, we have $\lfloor \log_2 n \rfloor \ge 1$; splitting off the $e = 2$ term in (2.4) (which ranges over primes $p$ with $p^2 \le n$, i.e., $p \le \lfloor \sqrt{n} \rfloor$) yields
+\begin{align*}
+a(n) = \pi(n) - \bigl(S(\lfloor \sqrt{n} \rfloor) - \pi(\lfloor \sqrt{n} \rfloor)\bigr) - \sum_{e=3}^{\lfloor \log_2 n \rfloor} \sum_{\substack{p \in \mathbb{P} \\ p^e \le n}} (p - 1),
+\end{align*}
+
+and hence
+\begin{equation}\tag{2.6}
+\begin{aligned}
+R(n) = \pi(\lfloor \sqrt{n} \rfloor) - \sum_{e=3}^{\lfloor \log_2 n \rfloor} \sum_{\substack{p \in \mathbb{P} \\ p^e \le n}} (p - 1).
+\end{aligned}
+\end{equation}
+
+Since both terms being subtracted in (2.6) are nonnegative, it suffices to bound each individually by $4 n^{2/3}$. For the first term, $\pi(\lfloor \sqrt{n} \rfloor) \le \lfloor \sqrt{n} \rfloor \le n^{1/2} \le n^{2/3} \le 4 n^{2/3}$ since $n \ge 1$.
+
+For the second term, fix any $e \ge 1$ and set $M_e = \max\{p \in \mathbb{P} : p^e \le n\}$ (or $M_e = 0$ if no such prime exists). If $M_e \ge 2$, then $M_e^e \le n$, so $M_e \le n^{1/e}$, and therefore
+\begin{equation}\tag{2.7}
+\begin{aligned}
+\sum_{\substack{p \in \mathbb{P} \\ p^e \le n}} (p - 1) \le \sum_{j=1}^{M_e} (j - 1) = \frac{M_e (M_e - 1)}{2} \le M_e^2 \le n^{2/e},
+\end{aligned}
+\end{equation}
+
+which also holds trivially when $M_e = 0$ since $n^{2/e} > 0$. The $e = 3$ term in (2.6) is thus at most $n^{2/3}$. If $\lfloor \log_2 n \rfloor \le 3$, the remaining sum over $e \ge 4$ is empty and the total sum over $e \ge 3$ is at most $n^{2/3} \le 4 n^{2/3}$. Suppose now that $L = \lfloor \log_2 n \rfloor \ge 4$ (so $n \ge 2^4 = 16$). For every $4 \le e \le L$ we have $2 / e \le 1 / 2$ and hence $n^{2/e} \le n^{1/2}$ by (2.7), so
+\begin{equation}\tag{2.8}
+\begin{aligned}
+\sum_{e=4}^L \sum_{\substack{p \in \mathbb{P} \\ p^e \le n}} (p - 1) \le (L - 3) \, n^{1/2}.
+\end{aligned}
+\end{equation}
+
+Since $2^{L - 3} \cdot 8 = 2^L \le n$, taking logarithms gives $(L - 3) \log 2 \le \log(n / 8)$. Set $x = (n / 8)^{1/6} > 0$. Applying $\log y \le y - 1$ to $y = x / e$ gives $\log x \le x / e$, and thus $\log(n / 8) = 6 \log x \le 6 x / e$. Because $(7 / 5)^6 = 117649 / 15625 = 7.529536 < 8$, we have $8^{1/6} \ge 7 / 5$ and $x = n^{1/6} / 8^{1/6} \le \frac{5}{7} n^{1/6}$. Together with $e > 27 / 10$ and $\log 2 > 69 / 100$, this yields
+\[
+L - 3 \le \frac{6}{\log 2} \cdot \frac{5}{7 \cdot (27 / 10)} \, n^{1/6} = \frac{300}{189 \log 2} \, n^{1/6} < \frac{30000}{13041} \, n^{1/6} < 3 n^{1/6}.
+\]
+
+Substituting into (2.8) gives $\sum_{e=4}^L \sum_{p^e \le n} (p - 1) \le 3 n^{1/6} \cdot n^{1/2} = 3 n^{2/3}$, and adding the $e = 3$ bound $n^{2/3}$ yields $0 \le \sum_{e=3}^L \sum_{p^e \le n} (p - 1) \le 4 n^{2/3}$. Thus $-4 n^{2/3} \le R(n) \le n^{2/3} \le 4 n^{2/3}$, proving (2.5).
+
+Finally, for $n = 0$ we have $a(0) = 0$; for $n \ge 1$, $|\pi(n)| \le n$, $S(\lfloor \sqrt{n} \rfloor) \le \lfloor \sqrt{n} \rfloor^2 \le n$, so $|\Delta(n)| \le n$ (as both terms are in $[0, n]$), and $|a(n)| \le |\Delta(n)| + |R(n)| \le n + 4 n^{2/3} \le 5 n \le 6 n$.
+\end{proof}
+
+\section{Analytic Properties of \texorpdfstring{$\xi(s)$}{xi(s)} and the Sharp Averaged-Jensen Zero-Density Bound}
+
+\subsection{Euler-Maclaurin representation and negativity of \texorpdfstring{$\zeta(\sigma)$}{zeta(sigma)} on \texorpdfstring{$(0, 1)$}{(0, 1)}}
+
+Write $\{t\} = t - \lfloor t \rfloor \in [0, 1)$ for the fractional part of $t \in \mathbb{R}$.
+
+\textbf{Proposition~3.1} (Euler-Maclaurin continuation and negativity of $\zeta$ on $(0, 1)$; \leandecl{riemannZeta\_\allowbreak{}neg\_\allowbreak{}on\_\allowbreak{}unit\_\allowbreak{}interval}).
+\begin{enumerate}
+\item \emph{For every $s \in \mathbb{C}$ with $\mathrm{Re}(s) > 0$ and $s \ne 1$,}
+\begin{equation}\tag{3.1}
+\zeta(s) = \frac{s}{s - 1} - s \int_1^{\infty} \{t\} \, t^{-s - 1} \, dt.
+\end{equation}
+\item \emph{For every real $\sigma \in (0, 1)$, $\mathrm{Re}(\zeta(\sigma)) < 0$, and in particular $\zeta(\sigma) \ne 0$.}
+\item \emph{For every $s \in \mathbb{C}$ with $\mathrm{Re}(s) \ge 2$, $|\zeta(s)| \ge 1 / 3$.}
+\end{enumerate}
+\begin{proof}
+(1) Suppose first that $\mathrm{Re}(s) > 1$. On $(1, \infty)$, both $t \cdot t^{-s - 1} = t^{-s}$ and $\lfloor t \rfloor t^{-s - 1}$ are integrable (since $|\lfloor t \rfloor t^{-s - 1}| \le t^{-\mathrm{Re}(s)}$), with $\int_1^{\infty} t^{-s} \, dt = 1 / (s - 1)$. Partitioning $[1, \infty) = \bigsqcup_{k=0}^{\infty} [k + 1, k + 2)$ gives
+\[
+\int_{k+1}^{k+2} \lfloor t \rfloor \, t^{-s - 1} \, dt = (k + 1) \int_{k+1}^{k+2} t^{-s - 1} \, dt = \frac{(k + 1) \bigl((k + 1)^{-s} - (k + 2)^{-s}\bigr)}{s}.
+\]
+
+Summation by parts over $0 \le k \le N - 1$ yields
+\[
+s \sum_{k=0}^{N-1} \int_{k+1}^{k+2} \lfloor t \rfloor \, t^{-s - 1} \, dt = \sum_{k=0}^{N-1} \frac{1}{(k + 1)^s} - N (N + 1)^{-s}.
+\]
+
+As $N \to \infty$, $|N (N + 1)^{-s}| \le (N + 1)^{1 - \mathrm{Re}(s)} \to 0$ and $\sum_{k=0}^{N-1} (k + 1)^{-s} \to \zeta(s)$, so $s \int_1^{\infty} \lfloor t \rfloor t^{-s - 1} \, dt = \zeta(s)$. Subtracting from $s \int_1^{\infty} t \cdot t^{-s - 1} \, dt = s / (s - 1)$ yields (3.1) for $\mathrm{Re}(s) > 1$.
+
+Now let $U = \{s \in \mathbb{C} : \mathrm{Re}(s) > 0,\, s \ne 1\}$. For every $w$ with $\mathrm{Re}(w) > 0$, set $\varepsilon = \mathrm{Re}(w) / 2 > 0$. For $z \in D(w, \varepsilon)$ and $t > 1$, we have $\mathrm{Re}(z) > \varepsilon$ and $|\frac{\partial}{\partial z} (\{t\} t^{-z - 1})| = \{t\} (\log t) t^{-\mathrm{Re}(z) - 1} \le (\log t) t^{-\varepsilon - 1} \le (2 / \varepsilon) t^{-\varepsilon / 2 - 1}$ (using $\log(t^{\varepsilon / 2}) \le t^{\varepsilon / 2} - 1$), which is integrable on $(1, \infty)$. By dominated differentiation under the integral sign, the right-hand side of (3.1) is holomorphic on $U$. Since $\zeta(s)$ is also holomorphic on $U$, $U$ is open and connected (the complement of a point in an open half-plane of $\mathbb{C} \cong \mathbb{R}^2$), and the two sides agree on the open subset $\{\mathrm{Re}(s) > 1\}$ (for instance near $s = 2$), the identity theorem yields (3.1) on all of $U$.
+
+(2) For $\sigma \in (0, 1)$, (3.1) gives $\mathrm{Re}(\zeta(\sigma)) = \frac{\sigma}{\sigma - 1} - \sigma \int_1^{\infty} \{t\} t^{-\sigma - 1} \, dt$. Here $\sigma / (\sigma - 1) < 0$ because $\sigma > 0$ and $\sigma - 1 < 0$, while $\sigma \int_1^{\infty} \{t\} t^{-\sigma - 1} \, dt \ge 0$ because $\{t\} \ge 0$ and $t^{-\sigma - 1} > 0$ on $(1, \infty)$. Therefore $\mathrm{Re}(\zeta(\sigma)) < 0$ and $\zeta(\sigma) \ne 0$.
+
+(3) For $\mathrm{Re}(s) \ge 2$, $|\zeta(s) - 1| \le \sum_{n=2}^{\infty} n^{-\mathrm{Re}(s)} \le \sum_{n=2}^{\infty} n^{-2} = \pi^2 / 6 - 1$. Since $\pi < 3.15$, $\pi^2 / 6 - 1 < 9.9225 / 6 - 1 = 0.65375 < 2 / 3$, so $|\zeta(s)| \ge 1 - |\zeta(s) - 1| \ge 1 / 3$.
+\end{proof}
+
+We also derive a quantitative polynomial bound for $\zeta(s)$ in $\{\mathrm{Re}(s) \ge 1/2\}$: for $\mathrm{Re}(s) \ge 1/2$ and $s \ne 1$, $|\int_1^{\infty} \{t\} t^{-s - 1} \, dt| \le \int_1^{\infty} t^{-3/2} \, dt = 2$, so (3.1) gives
+\begin{equation}\tag{3.2}
+|\zeta(s)| \le \frac{|s|}{|s - 1|} + 2 |s| \qquad (\mathrm{Re}(s) \ge 1/2,\; s \ne 1).
+\end{equation}
+
+In particular, whenever $\mathrm{Re}(s) \ge 1/2$ and $|s - 1| \ge 1/4$, we have $|\zeta(s)| \le 6 |s| \le 6 (|s| + 1)$.
+
+\subsection{Riemann's completed entire function \texorpdfstring{$\xi(s)$}{xi(s)} and Stirling bounds}
+
+Let $\Lambda_{\mathbb{R}}(s) = \pi^{-s/2} \Gamma(s/2) \zeta(s)$ denote the completed Riemann zeta function, with entire modification $\Lambda_0(s) = \Lambda_{\mathbb{R}}(s) + \frac{1}{s} + \frac{1}{1 - s}$, and define (\leandecl{completed\allowbreak{}Xi})
+\begin{equation}\tag{3.3}
+\xi(s) = \frac{1}{2} s (s - 1) \Lambda_0(s) - \frac{1}{2} (s - 1) + \frac{1}{2} s.
+\end{equation}
+
+For $s \notin \{0, 1\}$, expanding $\Lambda_0(s) = \Lambda_{\mathbb{R}}(s) + \frac{1}{s} + \frac{1}{1 - s}$ cancels the rational correction terms and yields $\xi(s) = \frac{1}{2} s (s - 1) \Lambda_{\mathbb{R}}(s)$, and when in addition $\mathrm{Re}(s) > 0$, $\xi(s) = \frac{1}{2} s (s - 1) \pi^{-s/2} \Gamma(s/2) \zeta(s)$.
+
+\textbf{Proposition~3.2} (Entirety, symmetry, and zeros of $\xi(s)$; \leandecl{completedXi\_\allowbreak{}entire\_\allowbreak{}and\_\allowbreak{}symm}).
+
+\emph{The function $\xi : \mathbb{C} \to \mathbb{C}$ is entire, satisfies $\xi(1 - s) = \xi(s)$ and $\xi(\overline{s}) = \overline{\xi(s)}$ for all $s \in \mathbb{C}$, satisfies $\xi(0) = \xi(1) = 1/2 \ne 0$ and $\xi(2) \ne 0$, and satisfies}
+\begin{equation}\tag{3.4}
+\xi(s) = 0 \iff \bigl(\zeta(s) = 0 \text{ and } 0 < \mathrm{Re}(s) < 1\bigr)
+\end{equation}
+
+\emph{for all $s \in \mathbb{C}$. Moreover, for every $s$ with $0 < \mathrm{Re}(s) < 1$, the vanishing order $\mathrm{ord}_s(\xi)$ equals $\mathrm{ord}_s(\zeta)$, and $\mathrm{ord}_{\overline{s}}(\xi) = \mathrm{ord}_s(\xi)$.}
+\begin{proof}
+Entirety of $\xi$ follows immediately from entirety of $\Lambda_0$, and $\xi(1 - s) = \xi(s)$ follows from $\Lambda_0(1 - s) = \Lambda_0(s)$ and algebraic verification on (3.3). For conjugation symmetry, $g(s) = \overline{\xi(\overline{s})}$ is entire (its complex derivative at $s$ is $\overline{\xi'(\overline{s})}$) and agrees with $\xi(s)$ on the real ray $(1, \infty)$ because $\zeta(x), \Gamma(x / 2), \pi^{-x/2} \in \mathbb{R}$ for $x > 1$; hence $g \equiv \xi$ on $\mathbb{C}$ by the identity theorem, and factoring $\xi(z) = (z - s)^m h(z)$ with $h(s) \ne 0$ conjugates to $\xi(z) = (z - \overline{s})^m \overline{h(\overline{z})}$, giving $\mathrm{ord}_{\overline{s}}(\xi) = \mathrm{ord}_s(\xi)$.
+
+At $s = 1$, $\xi(1) = 1/2 \ne 0$, and by symmetry $\xi(0) = \xi(1) = 1/2 \ne 0$. If $\mathrm{Re}(s) \ge 1$ and $s \ne 1$, then $\zeta(s) \ne 0$ (the classical Hadamard-de la Vallee Poussin nonvanishing on $\mathrm{Re}(s) \ge 1$), $\Gamma(s / 2) \ne 0$, $\pi^{-s/2} \ne 0$, and $s(s - 1) \ne 0$, so $\xi(s) \ne 0$ (in particular $\xi(2) \ne 0$). If $\mathrm{Re}(s) \le 0$ and $s \ne 0$, then $\mathrm{Re}(1 - s) \ge 1$ and $1 - s \ne 1$, so $\xi(s) = \xi(1 - s) \ne 0$. Finally, on $\{0 < \mathrm{Re}(s) < 1\}$, the prefactor $\frac{1}{2} s (s - 1) \pi^{-s/2} \Gamma(s/2)$ is holomorphic and nowhere vanishing, proving both (3.4) and $\mathrm{ord}_s(\xi) = \mathrm{ord}_s(\zeta)$.
+\end{proof}
+
+To prove the sharp lower bound (1.10) without importing external Stirling asymptotics, we establish self-contained upper and lower bounds for $\log |\xi(s)|$ by combining Euler's reflection formula with the Gamma recurrence.
+
+\textbf{Lemma~3.3} (Elementary complex Stirling lower bound and global upper bound for $\xi$).
+\begin{enumerate}
+\item \emph{There exists an absolute constant $C_1 \ge 1$ such that for all $z \in \mathbb{C}$ with $\mathrm{Re}(z) \ge 1$,}
+\begin{equation}\tag{3.5}
+\log |\Gamma(z)| \ge \bigl(\mathrm{Re}(z) - 3\bigr) \log |z| - C_1 \bigl(|z| + 1\bigr).
+\end{equation}
+\item \emph{There exists an absolute constant $C_2 \ge 1$ such that for all $s \in \mathbb{C}$ with $\mathrm{Re}(s) \ge 2$,}
+\begin{equation}\tag{3.6}
+\log |\xi(s)| \ge \Bigl(\frac{\mathrm{Re}(s)}{2} - 3\Bigr) \log \frac{|s|}{2} - C_2 \bigl(|s| + 1\bigr).
+\end{equation}
+\item \emph{For every $s \in \mathbb{C}$,}
+\begin{equation}\tag{3.7}
+|\xi(s)| \le \exp\Bigl(20 + 2 \bigl(|s| + 5\bigr) \log\bigl(|s| + 7\bigr)\Bigr).
+\end{equation}
+\end{enumerate}
+\begin{proof}
+Note first that for $\mathrm{Re}(w) > 0$, $|\Gamma(w)| \le \int_0^{\infty} e^{-t} t^{\mathrm{Re}(w) - 1} \, dt = \Gamma(\mathrm{Re}(w))$, and by convexity of $\Gamma$ on $(0, \infty)$, $\Gamma(x) \le \max(\Gamma(1), \Gamma(6)) = 120$ for all $x \in [1, 6]$. Also $|\sin(\pi w)| = \frac{1}{2} |e^{i \pi w} - e^{-i \pi w}| \le e^{\pi |\mathrm{Im}(w)|}$ for all $w \in \mathbb{C}$.
+
+(1) \emph{Vertical strip $1 \le \mathrm{Re}(z) \le 2$.} On the compact rectangle $K = [1, 2] \times [-1, 1]$, $\Gamma$ is continuous and nonvanishing, so $\log |\Gamma(z)| \ge -M_0$ for some $M_0 > 0$. For $1 \le \mathrm{Re}(z) \le 2$ with $|\mathrm{Im}(z)| > 1$, the recurrence $\Gamma(z) = (z - 1) \Gamma(z - 1)$ and Euler's reflection formula $\Gamma(z - 1) \Gamma(2 - z) = \pi / \sin(\pi(z - 1))$ yield
+\[
+\Gamma(z) \Gamma(2 - z) = \frac{\pi (z - 1)}{\sin(\pi (z - 1))}.
+\]
+
+Since $1 \le \mathrm{Re}(3 - z) \le 2$ and $|2 - z| \ge |\mathrm{Im}(z)| > 1$, we have $|\Gamma(2 - z)| = |\Gamma(3 - z)| / |2 - z| \le 120$, while $|z - 1| \ge 1$ and $0 < |\sin(\pi(z - 1))| \le e^{\pi |\mathrm{Im}(z)|}$. Hence $|\Gamma(z)| \ge (\pi / 120) e^{-\pi |\mathrm{Im}(z)|} \ge \frac{1}{40} e^{-\pi |\mathrm{Im}(z)|}$, giving $\log |\Gamma(z)| \ge -C_0 - \pi |\mathrm{Im}(z)|$ for all $z$ with $1 \le \mathrm{Re}(z) \le 2$ (where $C_0 = \max(4, M_0) + 1$).
+
+\emph{Arbitrary $\mathrm{Re}(z) \ge 1$.} If $\mathrm{Re}(z) < 2$, then $\mathrm{Re}(z) - 3 < 0$; using $\log |z| \le |z| - 1 \le |z|$ (as $|z| \ge \mathrm{Re}(z) \ge 1$) and $|\mathrm{Im}(z)| \le |z|$ immediately derives (3.5) from the strip bound. If $\mathrm{Re}(z) \ge 2$, let $m = \lfloor \mathrm{Re}(z) \rfloor - 1 \ge 1$ and $z_0 = z - m$, so $x_0 = \mathrm{Re}(z_0) \in [1, 2)$ and $y = \mathrm{Im}(z_0) = \mathrm{Im}(z)$. Iterating $\Gamma(w + 1) = w \Gamma(w)$ gives
+\begin{equation}\tag{3.8}
+\log |\Gamma(z)| = \log |\Gamma(z_0)| + \sum_{k=0}^{m-1} \frac{1}{2} \log\bigl((x_0 + k)^2 + y^2\bigr).
+\end{equation}
+
+Since $t \mapsto \frac{1}{2} \log(t^2 + y^2)$ is nondecreasing on $[1, \infty)$ and $t \le x_0 + k$ for $t \in [k, k + 1]$ ($k \ge 1$), while the $k = 0$ term is nonnegative (as $x_0^2 + y^2 \ge 1$), the sum in (3.8) is at least $\int_1^m \frac{1}{2} \log(t^2 + y^2) \, dt$. Differentiating $F(t) = \frac{1}{2} t \log(t^2 + y^2) - t$ gives $F'(t) = \frac{1}{2} \log(t^2 + y^2) + \frac{t^2}{t^2 + y^2} - 1 \le \frac{1}{2} \log(t^2 + y^2)$, so
+\[
+\int_1^m \frac{1}{2} \log(t^2 + y^2) \, dt \ge F(m) - F(1) = \frac{m}{2} \log(m^2 + y^2) - m - \frac{1}{2} \log(1 + y^2) + 1.
+\]
+
+Because $\mathrm{Re}(z) = x_0 + m \le m + 2 \le 3 m$, we have $|z|^2 = (x_0 + m)^2 + y^2 \le 9 (m^2 + y^2)$, whence $\frac{1}{2} \log(m^2 + y^2) \ge \log |z| - \log 3$. Also $m \ge \mathrm{Re}(z) - 2$, $\frac{1}{2} \log(1 + y^2) \le \log(|z| + 1) \le |z|$, and $\log |\Gamma(z_0)| \ge -C_0 - \pi |y| \ge -C_0 - \pi |z|$. Combining these inequalities in (3.8) yields (3.5) with $C_1 = C_0 + \pi + 10$.
+
+(2) For $\mathrm{Re}(s) \ge 2$, we have $|s| \ge 2$, $|s - 1| \ge 1$, $\frac{1}{2} |s| |s - 1| \ge 1$, and $|\zeta(s)| \ge 1/3$ by Proposition~3.1(3), so $|\xi(s)| \ge \frac{1}{3} \pi^{-\mathrm{Re}(s) / 2} |\Gamma(s / 2)|$. Taking logarithms and applying (3.5) at $z = s / 2$ (where $\mathrm{Re}(z) \ge 1$, $|z| = |s| / 2$, and $\frac{1}{2} \mathrm{Re}(s) \log \pi \le |s|$ since $\log \pi < 2$) yields (3.6) with $C_2 = C_1 + 8$.
+
+(3) By $\xi(1 - s) = \xi(s)$ (and $|1 - s| \le |s| + 1$), it suffices to show $|\xi(s)| \le \exp(20 + 2 (|s| + 4) \log(|s| + 6))$ for $\mathrm{Re}(s) \ge 1/2$. If $|s - 1| < 1/4$, apply the maximum modulus principle to $\xi$ on $\overline{D(1, 1/2)}$: for $|w - 1| = 1/2$ we have $1/2 \le \mathrm{Re}(w) \le 3/2$, $\xi(w) = (w - 1) \pi^{-w/2} \Gamma(w / 2 + 1) \zeta(w)$ (via $\frac{w}{2} \Gamma(w / 2) = \Gamma(w / 2 + 1)$), $\pi^{-\mathrm{Re}(w)/2} \le 1$, $|\Gamma(w / 2 + 1)| \le 120$, and $|\zeta(w)| \le 24$ by (3.2), so $|\xi(w)| \le \frac{1}{2} \cdot 120 \cdot 24 = 1440 < 2^{20} < e^{20}$. If $|s - 1| \ge 1/4$ and $\mathrm{Re}(s) \ge 1/2$, then $|\xi(s)| = |s - 1| \pi^{-\mathrm{Re}(s)/2} |\Gamma(s / 2 + 1)| |\zeta(s)|$ with $|s - 1| \le |s| + 1$, $\pi^{-\mathrm{Re}(s)/2} \le 1$, $|\zeta(s)| \le 6 (|s| + 1)$ by (3.2), and $|\Gamma(s / 2 + 1)| \le \Gamma(\mathrm{Re}(s) / 2 + 1)$. Writing $k = \lfloor \mathrm{Re}(s) / 2 \rfloor \ge 0$ and $x_0 = \mathrm{Re}(s) / 2 + 1 - k \in [1, 2)$, we have $\Gamma(\mathrm{Re}(s) / 2 + 1) = \Gamma(x_0) \prod_{j=0}^{k-1} (x_0 + j) \le 120 (|s| + 6)^k$ since $x_0 + j \le \mathrm{Re}(s) / 2 + 1 \le |s| + 6$. Collecting factors gives $|\xi(s)| \le 720 (|s| + 6)^{k + 2} \le e^{20} (|s| + 6)^{|s| + 4} \le \exp(20 + 2 (|s| + 4) \log(|s| + 6))$ since $720 < e^{20}$ and $k + 2 \le |s| + 4$.
+\end{proof}
+
+\subsection{Jensen's formula, fixed-radius subharmonic area bound, and sharp zero density}
+
+For any entire function $f$ with $f(c) \ne 0$ and any $r > 0$, Jensen's formula gives
+\begin{equation}\tag{3.9}
+\begin{aligned}
+\frac{1}{2 \pi} \int_0^{2 \pi} \log \bigl|f(c + r e^{i \theta})\bigr| \, d\theta = \log |f(c)| + \sum_{\substack{u \in \overline{D(c, r)} \\ f(u) = 0}} \mathrm{ord}_u(f) \, \log \frac{r}{|c - u|}.
+\end{aligned}
+\end{equation}
+
+Define the zero-counting function (\leandecl{zeta\allowbreak{}Zero\allowbreak{}Count})
+\begin{equation}\tag{3.10}
+\begin{aligned}
+N(T) = \sum_{\substack{\zeta(\rho) = 0,\, 0 < \mathrm{Re}(\rho) < 1 \\ 0 < \mathrm{Im}(\rho) \le T}} \mathrm{ord}_\rho(\zeta) = \sum_{\substack{\xi(\rho) = 0 \\ 0 < \mathrm{Im}(\rho) \le T}} \mathrm{ord}_\rho(\xi).
+\end{aligned}
+\end{equation}
+
+Since the zero set of $\zeta$ in $[0, 1] \times [0, \max(T, 0)]$ is discrete and closed in a compact set, $N(T)$ is a finite natural number for every $T \in \mathbb{R}$, nondecreasing in $T$, and equal to $0$ for $T \le 0$.
+
+Applying (3.9) to $\xi$ with $c = 2$ and radii $r = T + 3$ and $R = 2 r$ (for $T \ge 1$) immediately gives the standard crude upper bound: every zero $\rho$ of $\xi$ with $0 < \mathrm{Im}(\rho) \le T$ lies in $\overline{D(2, r)}$ (since $|\rho - 2| \le |2 - \mathrm{Re}(\rho)| + \mathrm{Im}(\rho) < 2 + T < r$), so $N(T) \log 2 \le \log(M(R) / |\xi(2)|)$ where $M(R) = \sup_{|w - 2| \le R} |\xi(w)|$, and Lemma~3.3(3) implies
+\begin{equation}\tag{3.11}
+N(T) \le C_u \, T \log(T + 2) \qquad \text{for all } T \ge 1
+\end{equation}
+
+for an explicit constant $C_u \ge 1$.
+
+Next, for any $R \ge 2$, every zero $u$ of $\xi$ in $\overline{D(2, R)}$ satisfies $0 < \mathrm{Re}(u) < 1$ (Proposition~3.2) and $\mathrm{Im}(u) \ne 0$ (Proposition~3.1(2)), so the zeros partition disjointly into $S_+ = \{u : \mathrm{Im}(u) > 0\}$ and its complex-conjugate image $S_- = \overline{S_+}$. Since $\mathrm{ord}_{\overline{\rho}}(\xi) = \mathrm{ord}_\rho(\xi)$ and $|2 - \overline{\rho}| = |2 - \rho|$, the contribution of $S_-$ equals that of $S_+$. For each $\rho \in S_+$, we have $|2 - \rho| \ge 2 - \mathrm{Re}(\rho) > 1$ and $|2 - \rho| \ge \mathrm{Im}(\rho)$, so $|2 - \rho| \ge a_0(\rho) = \max(1, \mathrm{Im}(\rho))$ (and if $\rho \in \overline{D(2, R)}$ then $a_0(\rho) \le R$). Therefore
+\[
+\log \frac{R}{|2 - \rho|} \le \log \frac{R}{a_0(\rho)} = \int_{a_0(\rho)}^R \frac{dt}{t} = \int_1^R \mathbf{1}_{\mathrm{Im}(\rho) \le t} \, \frac{dt}{t},
+\]
+
+and summing over $\rho \in S_+ \sqcup S_-$ and interchanging the finite sum with $\int_1^R$ yields
+\begin{equation}\tag{3.12}
+\begin{aligned}
+\sum_{\substack{u \in \overline{D(2, R)} \\ \xi(u) = 0}} \mathrm{ord}_u(\xi) \, \log \frac{R}{|2 - u|} \le 2 \int_1^R \frac{N(t)}{t} \, dt \qquad (R \ge 2).
+\end{aligned}
+\end{equation}
+
+Write $\log^+ x = \max(0, \log x)$ and $\log^- x = \max(0, -\log x)$, so $\log x = \log^+ x - \log^- x$. The key to avoiding any pointwise lower bound on $|\xi(s)|$ inside the critical strip is the following area estimate.
+
+\textbf{Lemma~3.4} (Linear area bound for $\log^- |\xi|$ on shifted critical-strip disks).
+
+\emph{There exists an absolute constant $C_a > 0$ such that for every integer $k \ge 10$, writing $c_k = 2 + k i$,}
+\begin{equation}\tag{3.13}
+\iint_{\overline{D(c_k, 5)}} \log^- |\xi(w)| \, dA(w) \le C_a \, k.
+\end{equation}
+\begin{proof}
+First observe a uniform vertical-strip upper bound for $|\xi(w)|$: whenever $-4 \le \mathrm{Re}(w) \le 8$ and $|\mathrm{Im}(w)| \ge 2$, we have $|\xi(w)| \le 2000 (|w| + 2)^3$. Indeed, if $\mathrm{Re}(w) \ge 1 / 2$, then $|w - 1| \ge |\mathrm{Im}(w)| \ge 2 > 1 / 4$, $\mathrm{Re}(w) / 2 + 1 \in [5 / 4, 5] \subseteq [1, 6]$ (so $|\Gamma(w / 2 + 1)| \le \Gamma(\mathrm{Re}(w) / 2 + 1) \le 120$), $\pi^{-\mathrm{Re}(w)/2} \le 1$, and $|\zeta(w)| \le 6 (|w| + 1)$ by (3.2), so $|\xi(w)| = |w - 1| \pi^{-\mathrm{Re}(w)/2} |\Gamma(w / 2 + 1)| |\zeta(w)| \le 720 (|w| + 1)^2 \le 2000 (|w| + 2)^3$; if $-4 \le \mathrm{Re}(w) < 1 / 2$, then $1 / 2 < \mathrm{Re}(1 - w) \le 5 \le 8$ and $|\mathrm{Im}(1 - w)| = |\mathrm{Im}(w)| \ge 2$, so $\xi(w) = \xi(1 - w)$ gives $|\xi(w)| \le 720 (|1 - w| + 1)^2 \le 720 (|w| + 2)^2 \le 2000 (|w| + 2)^3$.
+
+Now fix an integer $k \ge 10$ and put $c_k = 2 + k i$, so $\mathrm{Re}(c_k) = 2$, $k \le |c_k| \le k + 2$, and $\xi(c_k) \ne 0$. Applying Lemma~3.3(2) at $c_k$ and using $0 \le \log(|c_k| / 2) \le |c_k| / 2 - 1 \le k / 2$ yields $\log |\xi(c_k)| \ge -2 \log(|c_k| / 2) - C_2 (|c_k| + 1) \ge -4 C_2 k$. On the other hand, for every $w \in \overline{D(c_k, 5)}$ we have $-3 \le \mathrm{Re}(w) \le 7$, $|\mathrm{Im}(w)| \ge k - 5 \ge 5 \ge 2$, and $|w| \le |c_k| + 5 \le k + 7 \le 2 k$, so the vertical-strip bound gives (whenever $\xi(w) \ne 0$, and trivially when $\xi(w) = 0$)
+\begin{equation}\tag{3.14}
+\log^+ |\xi(w)| \le \max\bigl(0, \log 2000 + 3 \log(|w| + 2)\bigr) \le 10 + 9 k \le 20 k = B_k,
+\end{equation}
+
+since $\log 2000 < 10$ (as $(5 / 2)^{10} > 9536 > 2000$ and $e > 5 / 2$) and $\log(|w| + 2) \le |w| + 1 \le 2 k + 1 \le 3 k$.
+
+For every radius $r \in (0, 5]$, all zero terms $\mathrm{ord}_u(\xi) \log(r / |c_k - u|)$ in Jensen's formula (3.9) centered at $c_k$ are nonnegative, so
+\[
+\log |\xi(c_k)| \le \frac{1}{2 \pi} \int_0^{2 \pi} \log \bigl|\xi(c_k + r e^{i \theta})\bigr| \, d\theta = \frac{1}{2 \pi} \int_0^{2 \pi} \log^+ \bigl|\xi(c_k + r e^{i \theta})\bigr| \, d\theta - \frac{1}{2 \pi} \int_0^{2 \pi} \log^- \bigl|\xi(c_k + r e^{i \theta})\bigr| \, d\theta.
+\]
+
+Combining this with (3.14) and $\log |\xi(c_k)| \ge -4 C_2 k$ yields, for every $r \in (0, 5]$ (shifting the periodic integral to $(-\pi, \pi)$),
+\begin{equation}\tag{3.15}
+\int_{-\pi}^{\pi} \log^- \bigl|\xi(c_k + r e^{i \theta})\bigr| \, d\theta \le 2 \pi \bigl(B_k - \log |\xi(c_k)|\bigr) \le 2 \pi (4 C_2 + 20) k.
+\end{equation}
+
+Translating $\overline{D(c_k, 5)}$ by $-c_k$ to $\overline{D(0, 5)}$ and integrating (3.15) against $r \, dr$ over $r \in (0, 5]$ in polar coordinates (via Tonelli's theorem, with $\int_0^5 r \, dr = 25 / 2$) gives
+\[
+\iint_{\overline{D(c_k, 5)}} \log^- |\xi(w)| \, dA(w) \le 25 \pi (4 C_2 + 20) k \le C_a k
+\]
+
+with $C_a = 25 \pi (4 C_2 + 40) + 1 > 0$, proving (3.13).
+\end{proof}
+
+\textbf{Theorem~3.5} (Sharp averaged-Jensen Riemann-von Mangoldt lower bound; \leandecl{zetaZeroCount\_\allowbreak{}jensen\_\allowbreak{}lower\_\allowbreak{}bound}).
+
+\emph{For every real number $c < 1 / (2 \pi)$ and every $T_0 \in \mathbb{R}$, there exists $T \ge T_0$ such that}
+\begin{equation}\tag{3.16}
+N(T) \ge c \, T \log T.
+\end{equation}
+\begin{proof}
+If $c \le 0$, choose $T = \max(T_0, 2)$; then $c \, T \log T \le 0 \le N(T)$. Assume now that $0 < c < 1 / (2 \pi)$, and suppose for contradiction that $N(t) < c \, t \log t$ for all $t \ge T_1 = \max(T_0, 2)$.
+
+\emph{Step 1 (Jensen upper bound).} For every $R \ge \max(T_1, 40)$, combining (3.9) (at $c = 2$) with (3.12) and splitting $\int_1^R = \int_1^{T_1} + \int_{T_1}^R$ yields
+\begin{equation}\tag{3.17}
+\frac{1}{2 \pi} \int_{-\pi}^{\pi} \log \bigl|\xi(2 + R e^{i \theta})\bigr| \, d\theta \le 2 c \, R \log R + C_{\mathrm{ub}},
+\end{equation}
+
+where $C_{\mathrm{ub}} = 2 N(T_1) \log T_1 + |\log |\xi(2)||$, since $\int_1^{T_1} (N(t) / t) \, dt \le N(T_1) \log T_1$ and $\int_{T_1}^R (N(t) / t) \, dt \le \int_{T_1}^R c \log t \, dt \le (R - T_1) c \log R \le c \, R \log R$.
+
+\emph{Step 2 (Good-angle Stirling lower bound).} Fix $R \ge 40$ and $\theta \in (-\pi, \pi)$, and put $w = 2 + R e^{i \theta}$, so $\mathrm{Re}(w) = 2 + R \cos \theta$ and $R - 2 \le |w| \le R + 2$ (hence $\log(R / 4) \ge \log R - 2$ and $\log(|w| / 2) \in [\log R - 2, R]$).
+\begin{itemize}
+\item If $\cos \theta \ge 0$, then $\mathrm{Re}(w) \ge 2$, and Lemma~3.3(2) gives
+\[
+\log |\xi(w)| \ge \Bigl(\frac{R \cos \theta}{2} - 2\Bigr) \log \frac{|w|}{2} - C_2 (R + 3) \ge \frac{R |\cos \theta|}{2} \log R - C_3 R,
+\]
+\end{itemize}
+
+where $C_3 = 12 C_2 + 40$.
+\begin{itemize}
+\item If $\cos \theta \le -3 / R$, then $\mathrm{Re}(1 - w) = -1 - R \cos \theta \ge 2$ and $R - 3 \le |1 - w| \le R + 3$. Using $\xi(w) = \xi(1 - w)$ and Lemma~3.3(2) at $1 - w$ yields the same inequality $\log |\xi(w)| \ge \frac{R |\cos \theta|}{2} \log R - C_3 R$.
+\end{itemize}
+
+\emph{Step 3 (Remaining critical-strip angle integration).} For the complementary angles $\theta \in (-\pi, \pi)$ with $-3 / R < \cos \theta < 0$, we use $\log |\xi(w)| \ge -\log^- |\xi(w)|$ and observe that $\frac{R |\cos \theta|}{2} \log R - C_3 R \le \frac{3}{2} \log R - C_3 R \le 0$ (as $\log R \le R$ and $C_3 \ge 40$). Hence for all $\theta \in (-\pi, \pi)$,
+\[
+\log \bigl|\xi(2 + R e^{i \theta})\bigr| \ge \frac{R |\cos \theta|}{2} \log R - C_3 R - \mathbf{1}_{-3 / R < \cos \theta < 0} \, \log^- \bigl|\xi(2 + R e^{i \theta})\bigr|.
+\]
+
+Since $\int_{-\pi}^{\pi} |\cos \theta| \, d\theta = 4$, dividing by $2 \pi$ and integrating over $\theta \in (-\pi, \pi)$ gives
+\begin{equation}\tag{3.18}
+\frac{1}{2 \pi} \int_{-\pi}^{\pi} \log \bigl|\xi(2 + R e^{i \theta})\bigr| \, d\theta \ge \frac{1}{\pi} R \log R - C_3 R - \frac{1}{2 \pi} \int_{-3 / R < \cos \theta < 0} \log^- \bigl|\xi(2 + R e^{i \theta})\bigr| \, d\theta.
+\end{equation}
+
+Combining (3.17) and (3.18), writing $\eta = \frac{1}{\pi} - 2 c > 0$, gives for every $R \ge \max(T_1, 40)$:
+\begin{equation}\tag{3.19}
+\eta \, R \log R - C_3 R - |C_{\mathrm{ub}}| \le \frac{1}{2 \pi} \int_{-3 / R < \cos \theta < 0} \log^- \bigl|\xi(2 + R e^{i \theta})\bigr| \, d\theta.
+\end{equation}
+
+\emph{Step 4 (Averaging over $R \in (R_0, 2 R_0]$).} Let $R_0 \ge \max(T_1, 40)$ be sufficiently large. On $R \in (R_0, 2 R_0]$, integrating the left-hand side of (3.19) yields at least $R_0 (\eta R_0 \log R_0 - 2 C_3 R_0 - |C_{\mathrm{ub}}|)$. For the right-hand side, every point $z = R e^{i \theta}$ with $R \in (R_0, 2 R_0]$ and $-3 / R < \cos \theta < 0$ belongs to the thin strip sector
+\[
+\mathcal{S}(R_0) = \bigl\{z \in \mathbb{C} : R_0 \le |z| \le 2 R_0,\; -3 < \mathrm{Re}(z) < 0\bigr\}.
+\]
+
+Changing variables to polar coordinates ($dA(z) = R \, dR \, d\theta \ge R_0 \, dR \, d\theta$ on $\mathcal{S}(R_0)$) gives
+\begin{equation}\tag{3.20}
+\int_{R_0}^{2 R_0} \frac{1}{2 \pi} \int_{-3 / R < \cos \theta < 0} \log^- \bigl|\xi(2 + R e^{i \theta})\bigr| \, d\theta \, dR \le \frac{1}{2 \pi R_0} \iint_{\mathcal{S}(R_0)} \log^- |\xi(2 + z)| \, dA(z).
+\end{equation}
+
+For every $z \in \mathcal{S}(R_0)$, we have $|\mathrm{Im}(z)| = \sqrt{|z|^2 - \mathrm{Re}(z)^2} \ge \sqrt{1600 - 9} > 20$ and $|\mathrm{Im}(z)| \le 2 R_0$. Setting $k = \lfloor |\mathrm{Im}(z)| \rfloor \in [10, \lceil 2 R_0 \rceil]$, we have $||\mathrm{Im}(z)| - k| \le 1$ and $|\mathrm{Re}(z)| \le 3$, so $|z - (\pm k i)| \le \sqrt{9 + 1} < 5$. Thus either $2 + z \in \overline{D(2 + k i, 5)}$ (if $\mathrm{Im}(z) \ge 0$) or $2 + \overline{z} \in \overline{D(2 + k i, 5)}$ (if $\mathrm{Im}(z) < 0$, with $|\xi(2 + \overline{z})| = |\xi(2 + z)|$). Summing Lemma~3.4 over $10 \le k \le \lceil 2 R_0 \rceil$ (and over both signs of $\mathrm{Im}(z)$) bounds the area integral in (3.20) by
+\[
+2 \sum_{k=10}^{\lceil 2 R_0 \rceil} C_a k \le 2 C_a \, \lceil 2 R_0 \rceil^2 \le 32 C_a \, R_0^2,
+\]
+
+so the right-hand side of (3.20) is at most $(16 C_a / \pi) R_0 \le 16 C_a R_0$. Comparing the two sides of the integrated (3.19) and dividing by $R_0^2$ yields
+\[
+\eta \log R_0 \le 2 C_3 + \frac{|C_{\mathrm{ub}}| + 16 C_a}{R_0} \le 2 C_3 + |C_{\mathrm{ub}}| + 16 C_a,
+\]
+
+which is false for $R_0 = \max\bigl(T_1, 40, \exp((2 C_3 + |C_{\mathrm{ub}}| + 16 C_a + 1) / \eta)\bigr)$. This contradiction establishes (3.16).
+\end{proof}
+
+\textbf{Corollary~3.6} (Critical-strip zero supremum and $L^1$ tail of reciprocal squared ordinates; \leandecl{zetaZeroSup\_\allowbreak{}mem\_\allowbreak{}Icc}).
+\begin{enumerate}
+\item \emph{The set $\mathcal{Z} = \{\mathrm{Re}(\rho) : \zeta(\rho) = 0,\, 0 < \mathrm{Re}(\rho) < 1\}$ is nonempty and $\Theta = \sup \mathcal{Z}$ satisfies $1 / 2 \le \Theta \le 1$.}
+\item \emph{There exists an absolute constant $C_{\mathrm{sq}} > 0$ such that for every finite set $S$ of zeros $\rho$ of $\xi$ with $\mathrm{Im}(\rho) > 0$,}
+\begin{equation}\tag{3.21}
+\sum_{\rho \in S} \frac{\mathrm{ord}_\rho(\xi)}{9 / 4 + \mathrm{Im}(\rho)^2} \le C_{\mathrm{sq}}.
+\end{equation}
+\end{enumerate}
+\begin{proof}
+(1) Applying Theorem~3.5 with $c = 1 / (4 \pi) < 1 / (2 \pi)$ and $T_0 = 2$ yields $T \ge 2$ with $N(T) \ge (T \log T) / (4 \pi) > 0$, hence at least one nontrivial zero $\rho_0$ of $\zeta$ with $0 < \mathrm{Re}(\rho_0) < 1$. By Proposition~3.2, $1 - \rho_0$ is also a nontrivial zero of $\zeta$, so both $\mathrm{Re}(\rho_0)$ and $1 - \mathrm{Re}(\rho_0)$ lie in $\mathcal{Z}$, which is bounded above by $1$. Therefore $\Theta \le 1$ and $\Theta \ge \max(\mathrm{Re}(\rho_0), 1 - \mathrm{Re}(\rho_0)) \ge 1/2$.
+
+(2) Partition $S$ into $S_{\le 1} = \{\rho \in S : 0 < \mathrm{Im}(\rho) \le 1\}$ and the dyadic blocks $S_m = \{\rho \in S : 2^m \le \mathrm{Im}(\rho) < 2^{m+1}\}$ for $m \ge 0$ (noting that every $\rho \in S$ with $\mathrm{Im}(\rho) > 1$ has $m = \lfloor \log_2 \mathrm{Im}(\rho) \rfloor \ge 0$). On $S_{\le 1}$, $9/4 + \mathrm{Im}(\rho)^2 \ge 1$ and $\sum_{\rho \in S_{\le 1}} \mathrm{ord}_\rho(\xi) \le N(1)$. On $S_m$, $9/4 + \mathrm{Im}(\rho)^2 \ge 4^m$ and by (3.11),
+\[
+\sum_{\rho \in S_m} \frac{\mathrm{ord}_\rho(\xi)}{9/4 + \mathrm{Im}(\rho)^2} \le \frac{N(2^{m+1})}{4^m} \le \frac{C_u \, 2^{m+1} \log(2^{m+1} + 2)}{4^m} \le 16 C_u (m + 3) \Bigl(\frac{3}{4}\Bigr)^m,
+\]
+
+using $2^{-m} \le (3/4)^m$ and $\log(2^{m+1} + 2) \le \log(2^{m+3}) \le m + 3$. Hence (3.21) holds with the $S$-independent constant $C_{\mathrm{sq}} = N(1) + \sum_{m=0}^{\infty} 16 C_u (m + 3) (3/4)^m < \infty$.
+\end{proof}
+
+\section{Exact Mellin Logarithmic-Derivative Decomposition}
+
+For $\mathrm{Re}(s) > 1$, define the Mellin transform (\leandecl{seqMellin})
+\begin{equation}\tag{4.1}
+F(s) = \int_1^{\infty} a(\lfloor t \rfloor) \, t^{-s - 1} \, dt.
+\end{equation}
+
+More generally, if $g : \mathbb{R} \to \mathbb{R}$ is measurable and $|g(t)| \le C t^{\alpha}$ for all $t > 1$ (with $C \ge 0$ and $\alpha \in \mathbb{R}$), then for every $s \in \mathbb{C}$ with $\mathrm{Re}(s) > \alpha$ the integral $M_g(s) = \int_1^{\infty} g(t) t^{-s - 1} \, dt$ converges absolutely and is complex-differentiable with $M_g'(s) = -\int_1^{\infty} g(t) (\log t) t^{-s - 1} \, dt$: taking $\varepsilon = (\mathrm{Re}(s) - \alpha) / 2 > 0$, on $D(s, \varepsilon)$ we have $\mathrm{Re}(w) > \alpha + \varepsilon$ and $|g(t) (\log t) t^{-w - 1}| \le C (\log t) t^{-\varepsilon - 1} \le (2 C / \varepsilon) t^{-\varepsilon / 2 - 1} \in L^1(1, \infty)$. Since $|a(\lfloor t \rfloor)| \le 6 \lfloor t \rfloor \le 6 t$ (Proposition~2.3), $F(s)$ is holomorphic on $\{\mathrm{Re}(s) > 1\}$.
+
+Define the prime Dirichlet series and its higher-power tails by
+\begin{equation}\tag{4.2}
+P_{\log}(w) = \sum_{p \in \mathbb{P}} (\log p) \, p^{-w}, \qquad T_k(w) = \sum_{p \in \mathbb{P}} \frac{(\log p) \, p^{-k w}}{1 - p^{-w}} \quad (k \ge 2), \qquad T_{\mathrm{odd}}(w) = \sum_{p \in \mathbb{P}} \frac{(\log p) \, p^{-3 w}}{1 - p^{-2 w}}.
+\end{equation}
+
+\textbf{Lemma~4.1} (Prime-power expansion of $-\zeta' / \zeta$ and odd-power cancellation).
+\begin{enumerate}
+\item \emph{For each $k \ge 2$, $T_k(w)$ defines a holomorphic function on $\{\mathrm{Re}(w) > 1 / k\}$, and $T_{\mathrm{odd}}(w)$ defines a holomorphic function on $\{\mathrm{Re}(w) > 1 / 3\}$.}
+\item \emph{For every $w \in \mathbb{C}$ with $\mathrm{Re}(w) > 1$,}
+\begin{equation}\tag{4.3}
+-\frac{\zeta'(w)}{\zeta(w)} = P_{\log}(w) + T_2(w).
+\end{equation}
+\item \emph{For every $w \in \mathbb{C}$ with $\mathrm{Re}(w) > 1$,}
+\begin{equation}\tag{4.4}
+P_{\log}(w) = -\frac{\zeta'(w)}{\zeta(w)} + \frac{\zeta'(2 w)}{\zeta(2 w)} - T_{\mathrm{odd}}(w).
+\end{equation}
+\end{enumerate}
+\begin{proof}
+(1) For any $w_0$ with $\mathrm{Re}(w_0) > 1 / k$, set $\sigma_0 = (1 / k + \mathrm{Re}(w_0)) / 2$, so $k \sigma_0 > 1$ and $\sigma_0 > 0$. For all $z$ with $\mathrm{Re}(z) > \sigma_0$ and all $p \in \mathbb{P}$, we have $|1 - p^{-z}| \ge 1 - p^{-\mathrm{Re}(z)} \ge 1 - 2^{-\sigma_0} > 0$ and $|(\log p) p^{-k z} / (1 - p^{-z})| \le (1 - 2^{-\sigma_0})^{-1} (\log p) p^{-k \sigma_0}$, which is summable because $\sum_{p \in \mathbb{P}} (\log p) p^{-\sigma} < \infty$ for every $\sigma > 1$. Weierstrass's M-test implies holomorphicity of $T_k$ on $\{\mathrm{Re}(w) > 1 / k\}$. The same estimate with $\sigma_0 = (1/3 + \mathrm{Re}(w_0)) / 2$ (where $3 \sigma_0 > 1$, $2 \sigma_0 > 0$, and $|1 - p^{-2 z}| \ge 1 - 2^{-2 \sigma_0} > 0$) proves holomorphicity of $T_{\mathrm{odd}}$ on $\{\mathrm{Re}(w) > 1 / 3\}$.
+
+(2) For $\mathrm{Re}(w) > 1$, $-\zeta'(w) / \zeta(w) = \sum_{n=1}^{\infty} \Lambda(n) n^{-w}$ converges absolutely. Re-indexing over prime powers $n = p^{m+1}$ ($p \in \mathbb{P}$, $m \ge 0$, where $\Lambda(p^{m+1}) = \log p$) via Fubini-Tonelli and summing the geometric tail $\sum_{m=1}^{\infty} p^{-(m+1) w} = p^{-2 w} / (1 - p^{-w})$ yields (4.3).
+
+(3) Fix $\mathrm{Re}(w) > 1$ and evaluate (4.3) at $w$ and at $2 w$. For every prime $p$, put $u = p^{-w}$ ($|u| < 1$); using the algebraic identity
+\[
+\frac{u^2}{1 - u} - \Bigl(u^2 + \frac{u^4}{1 - u^2}\Bigr) = \frac{u^2 (1 + u) - u^2 (1 - u^2) - u^4}{1 - u^2} = \frac{u^3}{1 - u^2}
+\]
+
+and summing termwise against $\log p$ gives $T_2(w) - (P_{\log}(2 w) + T_2(2 w)) = T_{\mathrm{odd}}(w)$. Substituting (4.3) for $w$ and $2 w$ produces (4.4).
+\end{proof}
+
+\textbf{Theorem~4.2} (Mellin logarithmic-derivative formula; \leandecl{seq\allowbreak{}Mellin\_\allowbreak{}log\allowbreak{}Deriv\_\allowbreak{}decomposition}).
+
+\emph{Define on $\{\mathrm{Re}(s) > 2 / 3\}$ the function}
+\begin{equation}\tag{4.5}
+H(s) = T_2(s) - 2 T_{\mathrm{odd}}(2 s - 1) + \frac{d}{ds}\Bigl(s \int_1^{\infty} R(\lfloor t \rfloor) \, t^{-s - 1} \, dt\Bigr).
+\end{equation}
+
+\emph{Then $H$ is holomorphic on $\{\mathrm{Re}(s) > 2 / 3\}$, and for every $s \in \mathbb{C}$ with $\mathrm{Re}(s) > 1$,}
+\begin{equation}\tag{4.6}
+\frac{d}{ds}\bigl(s F(s)\bigr) = \frac{\zeta'(s)}{\zeta(s)} - 2 \, \frac{\zeta'(2s - 1)}{\zeta(2s - 1)} + 2 \, \frac{\zeta'(4s - 2)}{\zeta(4s - 2)} + H(s).
+\end{equation}
+\begin{proof}
+First check holomorphicity of $H$ on $\{\mathrm{Re}(s) > 2 / 3\}$. If $\mathrm{Re}(s) > 2 / 3$, then $\mathrm{Re}(s) > 1 / 2$ (so $T_2$ is holomorphic at $s$ by Lemma~4.1(1)) and $\mathrm{Re}(2 s - 1) > 1 / 3$ (so $T_{\mathrm{odd}}(2 s - 1)$ is holomorphic at $s$ by Lemma~4.1(1)). For the third term, $|R(\lfloor t \rfloor)| \le 4 \lfloor t \rfloor^{2/3} \le 4 t^{2/3}$ for all $t > 1$ by Proposition~2.3, so the Mellin integral $F_R(s) = \int_1^{\infty} R(\lfloor t \rfloor) t^{-s - 1} \, dt$ is holomorphic on $\{\mathrm{Re}(s) > 2 / 3\}$, and therefore $s \mapsto \frac{d}{ds}(s F_R(s))$ is also holomorphic on $\{\mathrm{Re}(s) > 2 / 3\}$.
+
+Now fix $s \in \mathbb{C}$ with $\mathrm{Re}(s) > 1$. Decomposing $a(\lfloor t \rfloor) = \pi(\lfloor t \rfloor) - S(\lfloor \sqrt{\lfloor t \rfloor} \rfloor) + R(\lfloor t \rfloor)$ via (1.3) gives $s F(s) = s F_\pi(s) - s F_S(s) + s F_R(s)$ on $\{\mathrm{Re}(w) > 1\}$, where:
+\begin{itemize}
+\item For $F_\pi(w) = \int_1^{\infty} \pi(\lfloor t \rfloor) t^{-w - 1} \, dt$ ($\mathrm{Re}(w) > 1$), writing $\pi(\lfloor t \rfloor) = \sum_{p \in \mathbb{P}} \mathbf{1}_{p \le t}$ and applying Fubini's theorem (justified because $\sum_{p \in \mathbb{P}} \int_p^{\infty} t^{-\mathrm{Re}(w) - 1} \, dt = (\mathrm{Re}(w))^{-1} \sum_{p \in \mathbb{P}} p^{-\mathrm{Re}(w)} < \infty$) yields
+\[
+w F_\pi(w) = w \sum_{p \in \mathbb{P}} \int_p^{\infty} t^{-w - 1} \, dt = \sum_{p \in \mathbb{P}} p^{-w}.
+\]
+\end{itemize}
+
+Termwise differentiation on $\{\mathrm{Re}(w) > \sigma_0\}$ (for fixed $1 < \sigma_0 < \mathrm{Re}(s)$, dominated by $\sum_{p \in \mathbb{P}} (\log p) p^{-\sigma_0} < \infty$) yields $\frac{d}{ds}(s F_\pi(s)) = -P_{\log}(s) = \zeta'(s)/\zeta(s) + T_2(s)$ by (4.3).
+\begin{itemize}
+\item For $F_S(w) = \int_1^{\infty} S(\lfloor \sqrt{\lfloor t \rfloor} \rfloor) t^{-w - 1} \, dt$ ($\mathrm{Re}(w) > 1$), note that for $p \in \mathbb{P}$ and $t > 1$, $p \le \lfloor \sqrt{\lfloor t \rfloor} \rfloor \iff p^2 \le \lfloor t \rfloor \iff p^2 \le t$. Since $\mathrm{Re}(2 w - 1) > 1$, we have $\sum_{p \in \mathbb{P}} p \int_{p^2}^{\infty} t^{-\mathrm{Re}(w) - 1} \, dt = (\mathrm{Re}(w))^{-1} \sum_{p \in \mathbb{P}} p^{-(2 \mathrm{Re}(w) - 1)} < \infty$, so Fubini's theorem gives
+\[
+w F_S(w) = w \sum_{p \in \mathbb{P}} p \int_{p^2}^{\infty} t^{-w - 1} \, dt = \sum_{p \in \mathbb{P}} p^{-(2 w - 1)}.
+\]
+\end{itemize}
+
+Termwise differentiation via the chain rule yields $\frac{d}{ds}(s F_S(s)) = -2 P_{\log}(2 s - 1)$, and applying (4.4) at $2 s - 1$ (since $\mathrm{Re}(2 s - 1) > 1$) gives
+\[
+-\frac{d}{ds}\bigl(s F_S(s)\bigr) = 2 P_{\log}(2 s - 1) = -2 \, \frac{\zeta'(2 s - 1)}{\zeta(2 s - 1)} + 2 \, \frac{\zeta'(4 s - 2)}{\zeta(4 s - 2)} - 2 T_{\mathrm{odd}}(2 s - 1).
+\]
+
+Adding $\frac{d}{ds}(s F_\pi(s))$, $-\frac{d}{ds}(s F_S(s))$, and $\frac{d}{ds}(s F_R(s))$ yields (4.6) identically for $\mathrm{Re}(s) > 1$.
+\end{proof}
+
+\subsection{Removable singularity at \texorpdfstring{$s = 1$}{s = 1} and continuation along the real axis}
+
+Let $\Phi(s)$ denote the right-hand side of (4.6). Because $\lim_{w \to 1} (w - 1) \zeta(w) = 1$, setting $g_1(w) = (w - 1) \zeta(w)$ for $w \ne 1$ and $g_1(1) = 1$ yields an entire function (by Riemann's removable singularity theorem) with $g_1(1) = 1 \ne 0$, so $q_1(w) = g_1'(w) / g_1(w)$ is holomorphic at $w = 1$ and satisfies
+\begin{equation}\tag{4.7}
+\frac{\zeta'(w)}{\zeta(w)} + \frac{1}{w - 1} = q_1(w)
+\end{equation}
+
+on a punctured neighborhood of $w = 1$. For $s$ near $1$ ($s \ne 1$), substituting (4.7) at $w = s$ and at $w = 2 s - 1$ (where $(2 s - 1) - 1 = 2 (s - 1)$) gives
+\begin{equation}\tag{4.8}
+\frac{\zeta'(s)}{\zeta(s)} - 2 \, \frac{\zeta'(2 s - 1)}{\zeta(2 s - 1)} = \Bigl(q_1(s) - \frac{1}{s - 1}\Bigr) - 2 \Bigl(q_1(2 s - 1) - \frac{1}{2 (s - 1)}\Bigr) = q_1(s) - 2 q_1(2 s - 1),
+\end{equation}
+
+in which the simple poles $\mp (s - 1)^{-1}$ cancel identically. Defining $\Phi_{\mathrm{reg}}(s) = \Phi(s)$ for $s \ne 1$ and $\Phi_{\mathrm{reg}}(1) = -q_1(1) + 2 \zeta'(2) / \zeta(2) + H(1)$ therefore yields a function $\Phi_{\mathrm{reg}}$ with the following properties:
+
+\textbf{Corollary~4.3} (Regularized logarithmic derivative and star-shaped continuation of $F(s)$).
+\begin{enumerate}
+\item \emph{For every $s \in \mathbb{C}$ with $\mathrm{Re}(s) > 3 / 4$ such that ($s = 1$ or $\zeta(s) \ne 0$) and ($s = 1$ or $\zeta(2 s - 1) \ne 0$), $\Phi_{\mathrm{reg}}$ is holomorphic at $s$. In particular, by Proposition~3.1(2) and $\zeta(\sigma) \ne 0$ for $\sigma > 1$, $\Phi_{\mathrm{reg}}$ is holomorphic at every real point $\sigma > 3 / 4$.}
+\item \emph{Let $V = \{s \in \mathbb{C} : \mathrm{Re}(s) > 3 / 4 \text{ and } \Phi_{\mathrm{reg}} \text{ is holomorphic at } s\}$ (an open set), and let $U = \{s \in \mathbb{C} : 2 + t (s - 2) \in V \text{ for all } t \in [0, 1]\}$. Then $U$ is open, star-shaped around $2$, contains $\{\mathrm{Re}(s) > 1\}$ as well as the entire real ray $(3 / 4, \infty)$, and carries a holomorphic function $\widetilde{F} : U \to \mathbb{C}$ such that $\widetilde{F}(s) = F(s)$ for all $\mathrm{Re}(s) > 1$ and $\frac{d}{ds}(s \widetilde{F}(s)) = \Phi_{\mathrm{reg}}(s)$ for all $s \in U$.}
+\end{enumerate}
+\begin{proof}
+(1) When $\mathrm{Re}(s) > 3 / 4$, we have $\mathrm{Re}(4 s - 2) > 1$ (so $\zeta(4 s - 2) \ne 0$) and $\mathrm{Re}(s) > 2 / 3$ (so $H$ is holomorphic at $s$). For $s \ne 1$, holomorphicity of $\Phi_{\mathrm{reg}}$ follows directly from $\zeta(s) \ne 0$ and $\zeta(2 s - 1) \ne 0$; for $s = 1$, it follows from (4.8). If $\sigma > 3 / 4$ is real and $\sigma \ne 1$, then both $\sigma$ and $2 \sigma - 1 > 1 / 2$ lie in $(0, 1) \cup (1, \infty)$, where $\zeta$ has no zeros by Proposition~3.1(2) and the nonvanishing of $\zeta$ on $(1, \infty)$.
+
+(2) Openness of $U$ follows from compactness of the segment $\{2 + t(s - 2) : t \in [0, 1]\} \subseteq V$: a uniform $\delta$-thickening stays in $V$, so $D(s, \delta) \subseteq U$. Clearly $U$ is star-shaped about $2$, contains $(3 / 4, \infty)$ by (1) (since $2 + t(\sigma - 2) > 3 / 4$ is real for $\sigma > 3 / 4$), and contains $\{\mathrm{Re}(s) > 1\}$ (since $\mathrm{Re}(2 + t(s - 2)) > 1$). Define the radial antiderivative
+\[
+\Psi(s) = \int_0^1 (s - 2) \, \Phi_{\mathrm{reg}}\bigl(2 + t (s - 2)\bigr) \, dt \qquad (s \in U).
+\]
+
+Differentiating under the integral sign (bounded uniformly on compact thickenings of the segment) gives $\Psi'(s) = \int_0^1 \bigl(\Phi_{\mathrm{reg}}(2 + t(s - 2)) + t(s - 2) \Phi_{\mathrm{reg}}'(2 + t(s - 2))\bigr) \, dt = \bigl[t \, \Phi_{\mathrm{reg}}(2 + t(s - 2))\bigr]_0^1 = \Phi_{\mathrm{reg}}(s)$ for all $s \in U$, with $\Psi(2) = 0$. Setting $\widetilde{F}(s) = (2 F(2) + \Psi(s)) / s$ (as $0 \notin U$) defines a holomorphic function on $U$ with $\frac{d}{ds}(s \widetilde{F}(s)) = \Phi_{\mathrm{reg}}(s)$. On the convex open half-plane $\{\mathrm{Re}(s) > 1\}$, the difference $s \widetilde{F}(s) - s F(s)$ has derivative $\Phi_{\mathrm{reg}}(s) - \Phi(s) = 0$ (by Theorem~4.2) and vanishes at $s = 2$, so $\widetilde{F}(s) = F(s)$ for all $\mathrm{Re}(s) > 1$.
+\end{proof}
+
+Finally, if $\zeta(z_0) = 0$ with $z_0 \ne 1$, write $m = \mathrm{ord}_{z_0}(\zeta) \ge 1$ and $\zeta(w) = (w - z_0)^m h(w)$ with $h$ holomorphic near $z_0$ and $h(z_0) \ne 0$; then $\zeta'(w) / \zeta(w) = m / (w - z_0) + h'(w) / h(w)$ on a punctured neighborhood of $z_0$, with $h' / h$ holomorphic at $z_0$.
+
+\section{Off-Critical-Line Oscillations via Landau Positivity and Dyadic Non-Cancellation}
+
+\subsection{Landau's Mellin positivity theorem}
+
+We give a self-contained proof of Landau's theorem \cite{ref7} for Mellin transforms of eventually nonnegative functions of polynomial growth.
+
+\textbf{Lemma~5.1} (Higher derivatives of nonnegative Mellin transforms).
+
+\emph{Let $g : \mathbb{R} \to \mathbb{R}$ be measurable with $g(t) \ge 0$ for all $t > 1$, and suppose $M_g(\sigma) = \int_1^{\infty} g(t) t^{-\sigma - 1} \, dt$ converges for all real $\sigma > \sigma_0$. Then for every $k \in \mathbb{N}$ and every $w \in \mathbb{C}$ with $\mathrm{Re}(w) > \sigma_0$, the function $t \mapsto g(t) (-\log t)^k t^{-w - 1}$ is integrable on $(1, \infty)$ and}
+\begin{equation}\tag{5.1}
+M_g^{(k)}(w) = \int_1^{\infty} g(t) \, (-\log t)^k \, t^{-w - 1} \, dt.
+\end{equation}
+\begin{proof}
+For any $m \in \mathbb{N}$ and $\eta > 0$, there exists $A_{m, \eta} > 0$ such that $(\log t)^m \le A_{m, \eta} t^{\eta}$ for all $t > 1$ (trivially for $m = 0$; for $m \ge 1$, take $A_{m, \eta} = (m / \eta)^m$ from $\log(t^{\eta / m}) \le t^{\eta / m}$). Given $\mathrm{Re}(z) > \sigma_0$, set $\varepsilon = (\mathrm{Re}(z) - \sigma_0) / 3 > 0$. Since $g(t) \ge 0$, $g(t) t^{-(\sigma_0 + \varepsilon) - 1} \in L^1(1, \infty)$, and for all $u \in D(z, \varepsilon)$ (where $\mathrm{Re}(u) > \sigma_0 + 2 \varepsilon$) and every $j \in \mathbb{N}$,
+\[
+\bigl|g(t) (-\log t)^j t^{-u - 1}\bigr| \le g(t) \bigl(A_{j, \varepsilon} t^{\varepsilon}\bigr) t^{-(\sigma_0 + 2 \varepsilon) - 1} = A_{j, \varepsilon} g(t) t^{-(\sigma_0 + \varepsilon) - 1} \in L^1(1, \infty).
+\]
+
+Dominated differentiation gives $\frac{d}{dz} \int_1^{\infty} g(t) (-\log t)^m t^{-z - 1} \, dt = \int_1^{\infty} g(t) (-\log t)^{m+1} t^{-z - 1} \, dt$, and (5.1) follows by induction on $k$.
+\end{proof}
+
+\textbf{Proposition~5.2} (Landau's Mellin positivity theorem \cite{ref7}).
+
+\emph{Let $g : \mathbb{R} \to \mathbb{R}$ be measurable, and suppose there exist $C \ge 0$, $B \in \mathbb{R}$, $\alpha < B$, and $N_0 \ge 1$ such that $|g(t)| \le C t^B$ for all $t > 1$, $g(t) \ge 0$ for all $t \ge N_0$, and there exists a holomorphic function $G$ on an open set $W \subseteq \mathbb{C}$ containing the real ray $(\alpha, \infty)$ with $G(s) = \int_1^{\infty} g(t) t^{-s - 1} \, dt$ for all $\mathrm{Re}(s) > B$. Then for every $s \in \mathbb{C}$ with $\mathrm{Re}(s) > \alpha$, the integral $\int_1^{\infty} g(t) t^{-s - 1} \, dt$ converges absolutely and $G$ extends to the holomorphic function $s \mapsto \int_1^{\infty} g(t) t^{-s - 1} \, dt$ on the entire half-plane $\{\mathrm{Re}(s) > \alpha\}$.}
+\begin{proof}
+Split $g = g_0 + g_+$, where $g_0(t) = g(t) \mathbf{1}_{t < N_0}$ and $g_+(t) = g(t) \mathbf{1}_{t \ge N_0} \ge 0$. Since $g_0$ is supported on $(1, N_0)$ and bounded in modulus by $C N_0^{\max(B, 0)}$, its Mellin integral $G_0(s) = \int_1^{\infty} g_0(t) t^{-s - 1} \, dt$ converges absolutely for \emph{all} $s \in \mathbb{C}$ and is an entire function of $s$. Replacing $G$ by $G_+ = G - G_0$ reduces us to $g_+ \ge 0$ on $(1, \infty)$: $G_+$ is holomorphic on $W \supseteq (\alpha, \infty)$ and equals $\int_1^{\infty} g_+(t) t^{-s - 1} \, dt$ for $\mathrm{Re}(s) > B$.
+
+Let $\mathcal{A} = \{\sigma \in \mathbb{R} : \sigma \ge \alpha \text{ and } g_+(t) t^{-x - 1} \in L^1(1, \infty) \text{ for all } x > \sigma\}$. Clearly $B \in \mathcal{A}$ and $\mathcal{A}$ is bounded below by $\alpha$, so $\sigma_* = \inf \mathcal{A} \in [\alpha, B]$ satisfies $g_+(t) t^{-x - 1} \in L^1(1, \infty)$ for all $x > \sigma_*$. We claim that $\sigma_* = \alpha$. Suppose for contradiction that $\sigma_* > \alpha$. Then $\sigma_* \in (\alpha, \infty) \subseteq W$, so $G_+$ is holomorphic on $D(\sigma_*, 3 \delta) \subseteq W$ for some $0 < \delta < (\sigma_* - \alpha) / 4$. Choose $s_1 = \sigma_* + \delta / 2 > \sigma_*$; then $D(s_1, 2 \delta) \subseteq D(\sigma_*, 3 \delta) \subseteq W$, so the Taylor series of $G_+$ centered at $s_1$ converges on $D(s_1, 2 \delta)$, and in particular at $s_2 = \sigma_* - \delta / 2$ (since $|s_2 - s_1| = \delta < 2 \delta$):
+\begin{equation}\tag{5.2}
+G_+(s_2) = \sum_{k=0}^{\infty} \frac{G_+^{(k)}(s_1)}{k!} (s_2 - s_1)^k = \sum_{k=0}^{\infty} \frac{\delta^k}{k!} (-1)^k G_+^{(k)}(s_1).
+\end{equation}
+
+On the connected open set $W \cap \{\mathrm{Re}(s) > \sigma_*\}$, both $G_+$ and $M_{g_+}$ are holomorphic (by Lemma~5.1) and agree on $\{\mathrm{Re}(s) > B\}$, hence agree at every point of $( \sigma_*, \infty)$, including a neighborhood of $s_1$. By Lemma~5.1, for every $k \in \mathbb{N}$,
+\[
+\frac{\delta^k}{k!} (-1)^k G_+^{(k)}(s_1) = \int_1^{\infty} g_+(t) \, \frac{(\delta \log t)^k}{k!} \, t^{-s_1 - 1} \, dt \ge 0.
+\]
+
+By the monotone convergence theorem (Tonelli's theorem for nonnegative series), summing over $k \ge 0$ and applying (5.2) gives
+\[
+\int_1^{\infty} g_+(t) \, t^{-s_2 - 1} \, dt = \int_1^{\infty} g_+(t) \, e^{\delta \log t} \, t^{-s_1 - 1} \, dt = \sum_{k=0}^{\infty} \int_1^{\infty} g_+(t) \, \frac{(\delta \log t)^k}{k!} \, t^{-s_1 - 1} \, dt = G_+(s_2) < \infty.
+\]
+
+Since $g_+(t) t^{-x - 1} \le g_+(t) t^{-s_2 - 1}$ for all $x \ge s_2$ and $t > 1$, this puts $s_2 = \sigma_* - \delta / 2 \in \mathcal{A}$ (as $s_2 > \alpha$), contradicting $\sigma_* = \inf \mathcal{A}$.
+
+Thus $\sigma_* = \alpha$, so $g_+(t) t^{-\sigma - 1} \in L^1(1, \infty)$ for all $\sigma > \alpha$. For any $s \in \mathbb{C}$ with $\mathrm{Re}(s) > \alpha$, $|g(t) t^{-s - 1}| \le |g_0(t)| t^{-\mathrm{Re}(s) - 1} + g_+(t) t^{-\mathrm{Re}(s) - 1} \in L^1(1, \infty)$, and by Lemma~5.1 (at $k = 1$) $M_g(s) = G_0(s) + M_{g_+}(s)$ is holomorphic on the entire half-plane $\{\mathrm{Re}(s) > \alpha\}$.
+\end{proof}
+
+\subsection{Dyadic midpoint pole non-cancellation and off-critical oscillations}
+
+\textbf{Lemma~5.3} (Uncancelled off-critical pole via dyadic midpoint iteration).
+
+\emph{Suppose $\Theta > 1 / 2$ and $3 / 4 < \sigma < (1 + \Theta) / 2$. Then there exists $s_0 \in \mathbb{C}$ with $\sigma < \mathrm{Re}(s_0) < 1$ and $\mathrm{Im}(s_0) \ne 0$ such that $\zeta(2 s_0 - 1) = 0$ and $\zeta(s_0) \ne 0$.}
+\begin{proof}
+Since $2 \sigma - 1 < \Theta = \sup \mathcal{Z}$ and $\mathcal{Z} \ne \emptyset$ (Corollary~3.6(1)), there exists a zero $\rho$ of $\zeta$ with $\max(0, 2 \sigma - 1) < \mathrm{Re}(\rho) < 1$. By Proposition~3.1(2), $\mathrm{Im}(\rho) \ne 0$. Define the dyadic midpoint sequence
+\begin{equation}\tag{5.3}
+w_j = 1 - \frac{1 - \rho}{2^j} \qquad (j \in \mathbb{N}).
+\end{equation}
+
+For every $j \in \mathbb{N}$, $2 w_{j+1} - 1 = 1 - (1 - \rho) / 2^j = w_j$, and $w_j \ne 1$ because $\mathrm{Re}(\rho) < 1$. As $j \to \infty$, $w_j \to 1$ in $\mathbb{C} \setminus \{1\}$; since $\lim_{w \to 1} (w - 1) \zeta(w) = 1 \ne 0$, there exists $J \in \mathbb{N}$ such that $\zeta(w_J) \ne 0$. Let $k = \min\{j \in \mathbb{N} : \zeta(w_j) \ne 0\}$. Because $w_0 = \rho$ and $\zeta(\rho) = 0$, we have $k \ge 1$, and by minimality $\zeta(w_{k-1}) = 0$. Put $s_0 = w_k$. Then:
+\begin{enumerate}
+\item $2 s_0 - 1 = 2 w_k - 1 = w_{k-1}$, so $\zeta(2 s_0 - 1) = 0$, while $\zeta(s_0) = \zeta(w_k) \ne 0$.
+\item Since $k \ge 1$, $2^k \ge 2$ and $1 - \mathrm{Re}(\rho) > 0$, so
+\[
+\mathrm{Re}(s_0) = 1 - \frac{1 - \mathrm{Re}(\rho)}{2^k} \ge 1 - \frac{1 - \mathrm{Re}(\rho)}{2} = \frac{1 + \mathrm{Re}(\rho)}{2} > \sigma,
+\]
+\end{enumerate}
+
+and $\mathrm{Re}(s_0) < 1$ because $(1 - \mathrm{Re}(\rho)) / 2^k > 0$.
+\begin{enumerate}
+\item $\mathrm{Im}(s_0) = 2^{-k} \mathrm{Im}(\rho) \ne 0$.
+\end{enumerate}
+\end{proof}
+
+\textbf{Theorem~5.4} (Off-critical-line oscillation theorem; \leandecl{a\_\allowbreak{}offCritical\_\allowbreak{}oscillation}).
+
+\emph{Suppose $\Theta > 1 / 2$. For every real number $\sigma < (1 + \Theta) / 2$, both sets $\{n \ge 1 : a(n) > n^{\sigma}\}$ and $\{n \ge 1 : a(n) < -n^{\sigma}\}$ are infinite.}
+\begin{proof}
+Set $\sigma_0 = \max(\sigma, (3 / 4 + (1 + \Theta) / 2) / 2)$, so $\sigma \le \sigma_0$ and $3 / 4 < \sigma_0 < (1 + \Theta) / 2$ (as $(1 + \Theta) / 2 > 3 / 4$). Since $n^{\sigma} \le n^{\sigma_0}$ for all $n \ge 1$, it suffices to show that for each sign $\varepsilon \in \{+1, -1\}$, the set $E_\varepsilon = \{n \ge 1 : \varepsilon \, a(n) > n^{\sigma_0}\}$ is infinite.
+
+Suppose for contradiction that $E_\varepsilon$ is finite, so there exists $N_0 \in \mathbb{N}$ ($N_0 \ge 1$) such that $\varepsilon \, a(n) \le n^{\sigma_0}$ for all $n \ge N_0$. Choose $\sigma_1 = (\sigma_0 + (1 + \Theta) / 2) / 2 \in (\sigma_0, (1 + \Theta) / 2)$ (noting $\sigma_0 < \sigma_1 < 1$ since $\Theta \le 1$), and define for $t \in \mathbb{R}$
+\[
+g(t) = t^{\sigma_1} - \varepsilon \, a(\lfloor t \rfloor).
+\]
+
+For $t \ge N_0$ we have $\lfloor t \rfloor \ge N_0$ and $\varepsilon \, a(\lfloor t \rfloor) \le \lfloor t \rfloor^{\sigma_0} \le t^{\sigma_0} \le t^{\sigma_1}$, so $g(t) \ge 0$. For all $t > 1$, $|g(t)| \le t^{\sigma_1} + 6 t \le 7 t$. For $\mathrm{Re}(s) > 1$, $\int_1^{\infty} g(t) t^{-s - 1} \, dt = \frac{1}{s - \sigma_1} - \varepsilon \, F(s)$. Let $U$ and $\widetilde{F}$ be as in Corollary~4.3(2). Then $G(s) = \frac{1}{s - \sigma_1} - \varepsilon \, \widetilde{F}(s)$ is holomorphic on the open set $W = U \cap \{\mathrm{Re}(s) > \sigma_1\}$, which contains the entire real ray $(\sigma_1, \infty)$ because $\sigma_1 > 3 / 4$. By Proposition~5.2 (with $B = 1$ and $\alpha = \sigma_1$), $G$ extends to a holomorphic function $G_{\mathrm{ext}}$ on the whole half-plane $\{\mathrm{Re}(s) > \sigma_1\}$.
+
+Consequently, $F_{\mathrm{ext}}(s) = \varepsilon \bigl(\frac{1}{s - \sigma_1} - G_{\mathrm{ext}}(s)\bigr)$ and $\Phi_{\mathrm{ext}}(s) = \frac{d}{ds}(s F_{\mathrm{ext}}(s))$ are holomorphic on the entire half-plane $\{\mathrm{Re}(s) > \sigma_1\}$, with $\Phi_{\mathrm{ext}}(s) = \Phi_{\mathrm{reg}}(s)$ for all $\mathrm{Re}(s) > 1$. Let
+\[
+\mathcal{P} = \bigl\{s \in \mathbb{C} : \mathrm{Re}(s) > \sigma_1,\; s \ne 1,\; (\zeta(s) = 0 \text{ or } \zeta(2 s - 1) = 0)\bigr\}, \qquad \Omega = \{s \in \mathbb{C} : \mathrm{Re}(s) > \sigma_1\} \setminus \mathcal{P}.
+\]
+
+Because the zero set of $\zeta$ in $\mathbb{C} \setminus \{1\}$ is closed and discrete, $\mathcal{P}$ is relatively closed in $\{\mathrm{Re}(s) > \sigma_1\}$ and countable, so $\Omega$ is open and connected: given any two points $x_1, x_2 \in \Omega$, the uncountable family of two-segment polygonal paths $[x_1, 2 + i y] \cup [2 + i y, x_2]$ ($y \in \mathbb{R}$) lies in $\{\mathrm{Re}(s) > \sigma_1\}$, and only countably many $y \in \mathbb{R}$ can cause either segment to hit a point of $\mathcal{P}$ (each $p \in \mathcal{P}$ determines at most one $y$ on the ray from $x_1$ and at most one $y$ on the ray from $x_2$), so choosing an unblocked $y$ connects $x_1$ and $x_2$ inside $\Omega$. Both $\Phi_{\mathrm{ext}}$ and $\Phi_{\mathrm{reg}}$ are holomorphic on $\Omega$ (Corollary~4.3(1)) and agree near $s = 2 \in \Omega$, so $\Phi_{\mathrm{ext}}(s) = \Phi_{\mathrm{reg}}(s)$ for all $s \in \Omega$.
+
+Now invoke Lemma~5.3 (with $\sigma_1 \in (3 / 4, (1 + \Theta) / 2)$) to obtain $s_0 \in \mathbb{C}$ with $\sigma_1 < \mathrm{Re}(s_0) < 1$, $\mathrm{Im}(s_0) \ne 0$, $\zeta(2 s_0 - 1) = 0$, and $\zeta(s_0) \ne 0$. Let $m_0 = \mathrm{ord}_{2 s_0 - 1}(\zeta) \ge 1$. On a sufficiently small punctured neighborhood of $s_0$, every point lies in $\Omega$ and satisfies
+\[
+(s - s_0) \Phi_{\mathrm{ext}}(s) = (s - s_0) \Phi_{\mathrm{reg}}(s) = -2 (s - s_0) \frac{m_0}{(2 s - 1) - (2 s_0 - 1)} + O(|s - s_0|) = -m_0 + O(|s - s_0|),
+\]
+
+so $\lim_{s \to s_0,\, s \ne s_0} (s - s_0) \Phi_{\mathrm{ext}}(s) = -m_0$. Yet $\Phi_{\mathrm{ext}}$ is holomorphic at $s_0 \in \{\mathrm{Re}(s) > \sigma_1\}$, so $\lim_{s \to s_0} (s - s_0) \Phi_{\mathrm{ext}}(s) = 0$, yielding $-m_0 = 0$, contradicting $m_0 \ge 1$.
+\end{proof}
+
+\section{Critical-Line Fejer-Poisson-Dirichlet Oscillations and Proof of Main Theorems}
+
+\subsection{Dirichlet approximation, the Fejer kernel, and the one-sided simple-pole limit}
+
+\textbf{Lemma~6.1} (Dirichlet's simultaneous approximation theorem).
+
+\emph{Let $S$ be a finite index set, let $\alpha_i \in \mathbb{R}$ ($i \in S$), and let $Q, M \ge 1$ be integers. There exists an integer $q \ge 1$ divisible by $M$ (with $M \le q \le M Q^{|S|}$) such that for every $i \in S$, there exists $m_i \in \mathbb{Z}$ satisfying $|q \alpha_i - m_i| \le 1 / Q$.}
+\begin{proof}
+Assign to each $k \in \{0, 1, \dots, Q^{|S|}\}$ the tuple $c(k) \in \{0, 1, \dots, Q - 1\}^S$ with $i$-th coordinate $\min(Q - 1, \lfloor Q \{k M \alpha_i\} \rfloor)$. Since $|\{0, \dots, Q^{|S|}\}| = Q^{|S|} + 1 > Q^{|S|}$, the pigeonhole principle produces $0 \le a < b \le Q^{|S|}$ with $c(a) = c(b)$. Set $q = (b - a) M \ge M$. For each $i \in S$, both $\{a M \alpha_i\}$ and $\{b M \alpha_i\}$ lie in the same subinterval $[j / Q, (j + 1) / Q]$ ($j = c(a)_i$), so $|\{b M \alpha_i\} - \{a M \alpha_i\}| \le 1 / Q$, and setting $m_i = \lfloor b M \alpha_i \rfloor - \lfloor a M \alpha_i \rfloor$ gives $q \alpha_i - m_i = \{b M \alpha_i\} - \{a M \alpha_i\}$.
+\end{proof}
+
+For each $T > 0$ and $v \in \mathbb{R}$, define the Fejer kernel
+\begin{equation}\tag{6.1}
+K_T(v) = \begin{cases} T & \text{if } v = 0, \\ \dfrac{2 \bigl(1 - \cos(T v)\bigr)}{T v^2} & \text{if } v \ne 0. \end{cases}
+\end{equation}
+
+\textbf{Lemma~6.2} (Properties and boundary simple-pole transform of $K_T$).
+
+\emph{Let $T > 0$.}
+\begin{enumerate}
+\item \emph{For every $v \in \mathbb{R}$, $\int_{-T}^T (1 - |\tau| / T) e^{i \tau v} \, d\tau = K_T(v)$. Moreover, $K_T$ is continuous, integrable on $\mathbb{R}$, satisfies $0 \le K_T(v) \le T$ for all $v \in \mathbb{R}$ and $K_T(v) \le 4 / (T v^2)$ for $v \ne 0$, and}
+\begin{equation}\tag{6.2}
+\int_{-\infty}^{\infty} e^{-i \tau_0 v} K_T(v) \, dv = 2 \pi \max\Bigl(0, 1 - \frac{|\tau_0|}{T}\Bigr) \qquad (\tau_0 \in \mathbb{R}),
+\end{equation}
+\end{enumerate}
+
+\emph{in particular $\int_{-\infty}^{\infty} K_T(v) \, dv = 2 \pi$.}
+\begin{enumerate}
+\item \emph{For every $\tau_0 \in \mathbb{R}$ and $u > 0$,}
+\begin{equation}\tag{6.3}
+\lim_{\delta \to 0^+} \int_{-T}^T \Bigl(1 - \frac{|\tau|}{T}\Bigr) \frac{e^{i \tau u}}{\delta + i (\tau - \tau_0)} \, d\tau = 2 \pi \max\Bigl(0, 1 - \frac{|\tau_0|}{T}\Bigr) e^{i \tau_0 u} - e^{i \tau_0 u} \int_u^{\infty} e^{-i \tau_0 v} K_T(v) \, dv,
+\end{equation}
+\end{enumerate}
+
+\emph{and the tail satisfies $\bigl|\int_u^{\infty} e^{-i \tau_0 v} K_T(v) \, dv\bigr| \le 4 / (T u)$.}
+\begin{enumerate}
+\item \emph{(Riemann-Lebesgue decay.) For every $h \in L^1(-T, T)$, $\lim_{u \to +\infty} \int_{-T}^T h(\tau) e^{i \tau u} \, d\tau = 0$.}
+\item \emph{(Uniform logarithmic dominator.) For every $\eta > 0$ and $\tau_0 \in \mathbb{R}$, the function $D_{\eta, \tau_0}(\tau) = 1 + \max(0, \log(\eta / |\tau - \tau_0|))$ (set to $0$ at $\tau = \tau_0$) lies in $L^1(-T, T)$, and for all $\delta \in (0, \eta)$ and $\tau \ne \tau_0$,}
+\begin{equation}\tag{6.4}
+\int_{\delta}^{\eta} \frac{dx}{|\, x + i (\tau - \tau_0) \,|} \le D_{\eta, \tau_0}(\tau).
+\end{equation}
+\end{enumerate}
+\begin{proof}
+(1) At $v = 0$, $\int_{-T}^T (1 - |\tau| / T) \, d\tau = 2 \int_0^T (1 - \tau / T) \, d\tau = T = K_T(0)$. For $v \ne 0$, splitting $(-T, T] = (-T, 0] \sqcup (0, T]$ and applying integration by parts via the explicit antiderivatives $\frac{d}{d\tau}\bigl(((1 \pm \tau / T) (i v) \mp 1 / T) e^{i \tau v} / (i v)^2\bigr) = (1 \pm \tau / T) e^{i \tau v}$ gives $\frac{2 - e^{i T v} - e^{-i T v}}{T v^2} = \frac{2 (1 - \cos(T v))}{T v^2} = K_T(v)$. Nonnegativity $K_T(v) \ge 0$ and $K_T(v) \le 4 / (T v^2)$ follow from $-1 \le \cos(T v) \le 1$; continuity of $K_T$ and $K_T(v) \le \int_{-T}^T (1 - |\tau| / T) \, d\tau = T$ follow from the integral representation; integrability follows from domination by $T \mathbf{1}_{|v| \le 1} + \frac{4}{T v^2} \mathbf{1}_{|v| > 1} \in L^1(\mathbb{R})$. Setting $f(\tau) = \max(0, 1 - |\tau| / T)$ (continuous and compactly supported, hence in $L^1(\mathbb{R})$), its Fourier transform $\widehat{f}(w) = \int_{\mathbb{R}} f(\tau) e^{-2 \pi i \tau w} \, d\tau = K_T(-2 \pi w)$ also lies in $L^1(\mathbb{R})$, so Fourier inversion yields $f(\tau_0) = \int_{\mathbb{R}} K_T(-2 \pi w) e^{2 \pi i \tau_0 w} \, dw = \frac{1}{2 \pi} \int_{\mathbb{R}} K_T(v) e^{-i \tau_0 v} \, dv$, proving (6.2).
+
+(2) For every $\delta > 0$, substituting the convergent Laplace integral $\frac{1}{\delta + i (\tau - \tau_0)} = \int_0^{\infty} e^{-(\delta + i (\tau - \tau_0)) y} \, dy$ and applying Fubini's theorem on $(-T, T] \times (0, \infty)$ (dominated by $e^{-\delta y} \in L^1((-T, T] \times (0, \infty))$) gives
+\[
+\int_{-T}^T \Bigl(1 - \frac{|\tau|}{T}\Bigr) \frac{e^{i \tau u}}{\delta + i (\tau - \tau_0)} \, d\tau = \int_0^{\infty} e^{-\delta y} e^{i \tau_0 y} K_T(u - y) \, dy.
+\]
+
+As $\delta \to 0^+$, the integrand is bounded in modulus by $K_T(u - y) \in L^1(0, \infty)$ and converges pointwise to $e^{i \tau_0 y} K_T(u - y)$. By dominated convergence and the change of variables $v = u - y$ (mapping $(0, \infty)$ to $(-\infty, u)$), the limit equals $e^{i \tau_0 u} \int_{-\infty}^u e^{-i \tau_0 v} K_T(v) \, dv$. Splitting $\int_{\mathbb{R}} = \int_{-\infty}^u + \int_u^{\infty}$ and inserting (6.2) produces (6.3). For $u > 0$, $\bigl|\int_u^{\infty} e^{-i \tau_0 v} K_T(v) \, dv\bigr| \le \int_u^{\infty} \frac{4}{T v^2} \, dv = \frac{4}{T u}$.
+
+(3) Writing $H(\tau) = h(\tau) \mathbf{1}_{(-T, T]}(\tau) \in L^1(\mathbb{R})$, $\int_{-T}^T h(\tau) e^{i \tau u} \, d\tau = \widehat{H}(-u / (2 \pi)) \to 0$ as $u \to +\infty$ by the Riemann-Lebesgue lemma.
+
+(4) Since $\log |w|$ is locally integrable on $\mathbb{R}$, $D_{\eta, \tau_0} \in L^1(-T, T)$. For $0 < \delta < \eta$ and $a = |\tau - \tau_0| > 0$, we have $|x + i (\tau - \tau_0)| \ge \max(x, a)$, so $\int_{\delta}^{\eta} |x + i (\tau - \tau_0)|^{-1} \, dx \le \int_0^{\eta} (\max(x, a))^{-1} \, dx$. If $a \ge \eta$, this equals $\eta / a \le 1 = D_{\eta, \tau_0}(\tau)$; if $a < \eta$, splitting at $a$ yields $\int_0^a a^{-1} \, dx + \int_a^{\eta} x^{-1} \, dx = 1 + \log(\eta / a) = D_{\eta, \tau_0}(\tau)$.
+\end{proof}
+
+\subsection{Local pole extraction on \texorpdfstring{$\mathrm{Re}(s) = 3 / 4$}{Re(s) = 3 / 4} and critical-line oscillations}
+
+\textbf{Lemma~6.3} (Uniform local pole decomposition on the shifted critical segment).
+
+\emph{Assume $\Theta = 1 / 2$ (so every zero $\rho$ of $\zeta$ in $0 < \mathrm{Re}(\rho) < 1$ satisfies $\mathrm{Re}(\rho) = 1 / 2$). For every $T \ge 2$, let $S_T$ be the finite set of zeros $\rho$ of $\xi$ with $0 < \mathrm{Im}(\rho) \le 2 T$ (so $\mathrm{Re}(\rho) = 1 / 2$), and write $p_+(\rho) = \frac{3}{4} + i \frac{\mathrm{Im}(\rho)}{2}$ and $p_-(\rho) = \frac{3}{4} - i \frac{\mathrm{Im}(\rho)}{2}$. Then there exist $\eta \in (0, 1 / 8]$ and a function $R_T : \mathbb{C} \to \mathbb{C}$, continuous on the closed rectangle $[\frac{3}{4} - \eta, \frac{3}{4} + \eta] \times [-T, T]$, such that for every $\delta \in (0, \eta]$ and $\tau \in [-T, T]$, setting $s = \frac{3}{4} + \delta + i \tau$,}
+\begin{equation}\tag{6.5}
+-\Phi_{\mathrm{reg}}(s) = \frac{1 / 2}{s - 3 / 4} + \sum_{\rho \in S_T} \mathrm{ord}_\rho(\xi) \Bigl(\frac{1}{s - p_+(\rho)} + \frac{1}{s - p_-(\rho)}\Bigr) + R_T(s).
+\end{equation}
+\begin{proof}
+Denote the explicit rational pole sum on the right-hand side of (6.5) by $P_T(s)$. Fix any point $s_0 = \frac{3}{4} + i \tau_0$ with $|\tau_0| \le T$ (so $s_0 \ne 1$). In $-\Phi_{\mathrm{reg}}(s) = -\frac{\zeta'(s)}{\zeta(s)} + 2 \frac{\zeta'(2 s - 1)}{\zeta(2 s - 1)} - 2 \frac{\zeta'(4 s - 2)}{\zeta(4 s - 2)} - H(s)$:
+\begin{enumerate}
+\item $-\zeta'(s) / \zeta(s)$ is holomorphic at $s_0$ because $\mathrm{Re}(s_0) = 3 / 4 \in (1 / 2, 1)$ and $\Theta = 1 / 2$ implies $\zeta(s_0) \ne 0$.
+\item $-H(s)$ is holomorphic at $s_0$ by Theorem~4.2 because $3 / 4 > 2 / 3$.
+\item $-2 \zeta'(4 s - 2) / \zeta(4 s - 2) - \frac{1/2}{s - 3/4}$ extends holomorphically across $s_0$: if $s_0 = 3 / 4$, then $4 s_0 - 2 = 1$ and (4.7) gives $-2 \bigl(q_1(4 s - 2) - \frac{1}{4 (s - 3/4)}\bigr) - \frac{1/2}{s - 3/4} = -2 q_1(4 s - 2)$; if $s_0 \ne 3 / 4$, then $\mathrm{Re}(4 s_0 - 2) = 1$ with $4 s_0 - 2 \ne 1$, so $\zeta(4 s_0 - 2) \ne 0$ and both terms are holomorphic at $s_0$.
+\item $2 \zeta'(2 s - 1) / \zeta(2 s - 1) - \sum_{\rho \in S_T} \mathrm{ord}_\rho(\xi) \bigl((s - p_+(\rho))^{-1} + (s - p_-(\rho))^{-1}\bigr)$ extends holomorphically across $s_0$: here $\mathrm{Re}(2 s_0 - 1) = 1 / 2$ and $|\mathrm{Im}(2 s_0 - 1)| = 2 |\tau_0| \le 2 T$. If $\zeta(2 s_0 - 1) \ne 0$, then $s_0 \notin \{p_+(\rho), p_-(\rho)\}$ for all $\rho \in S_T$, and every term is holomorphic at $s_0$. If $\zeta(2 s_0 - 1) = 0$, then $\mathrm{Im}(s_0) \ne 0$ by Proposition~3.1(2); if $\mathrm{Im}(s_0) > 0$, then $\rho_0 = 2 s_0 - 1 \in S_T$ has $p_+(\rho_0) = s_0$, and $2 \cdot \frac{\mathrm{ord}_{\rho_0}(\zeta)}{2 (s - s_0)} - \frac{\mathrm{ord}_{\rho_0}(\xi)}{s - p_+(\rho_0)} = 0$ cancels identically (while all other poles in $S_T$ are distinct from $s_0$); if $\mathrm{Im}(s_0) < 0$, then $\rho_0 = \overline{2 s_0 - 1} \in S_T$ has $p_-(\rho_0) = s_0$ and $\mathrm{ord}_{\rho_0}(\xi) = \mathrm{ord}_{2 s_0 - 1}(\zeta)$, cancelling identically again.
+\end{enumerate}
+
+Filling in the removable singularities along the compact segment $\{\frac{3}{4} + i \tau : |\tau| \le T\}$ produces a function $R_T$ holomorphic at every point of that segment (the local holomorphic extensions agree on overlaps by uniqueness of punctured limits) and equal to $-\Phi_{\mathrm{reg}} - P_T$ off the segment. Since the set $\{w \in \mathbb{C} : R_T \text{ is holomorphic at } w\}$ is open and contains the compact segment $\{\frac{3}{4}\} \times [-T, T]$, it contains a $\delta_0$-thickening of the segment; taking $\eta = \min(\delta_0 / 2, 1 / 8)$ satisfies all claims.
+\end{proof}
+
+\textbf{Theorem~6.4} (Critical-line Fejer-Poisson-Dirichlet oscillation theorem; \leandecl{a\_\allowbreak{}critical\_\allowbreak{}fejer\_\allowbreak{}oscillation}).
+
+\emph{Assume that every zero $\rho$ of $\zeta$ in $\{0 < \mathrm{Re}(\rho) < 1\}$ has $\mathrm{Re}(\rho) = 1 / 2$. Then for every real number $K \in \mathbb{R}$, both sets $\{n \ge 2 : a(n) > K n^{3/4} / \log n\}$ and $\{n \ge 2 : a(n) < -K n^{3/4} / \log n\}$ are infinite.}
+\begin{proof}
+Given any $K \in \mathbb{R}$, set $K_0 = \max(|K|, 1) \ge 1$ (so $K_0 \ge \pm K$). It suffices to prove that for each sign $\varepsilon \in \{+1, -1\}$, the set $E_\varepsilon = \{n \ge 2 : \varepsilon \, a(n) > K_0 n^{3/4} / \log n\}$ is infinite. Suppose for contradiction that $E_\varepsilon$ is finite, so there exists an integer $N_0 \ge 2$ such that $\varepsilon \, a(n) \le K_0 n^{3/4} / \log n$ for all $n \ge N_0$, i.e., $\varepsilon \, a(n) \log n \le K_0 n^{3/4}$ for all $n \ge N_0$.
+
+\emph{Step 1 (Holomorphic continuation of $F$ to $\{\mathrm{Re}(s) > 3 / 4\}$ and nonnegativity via Landau's theorem).} Under the critical-line hypothesis, neither $\zeta(s)$ nor $\zeta(2 s - 1)$ vanishes anywhere in $\{\mathrm{Re}(s) > 3 / 4\}$ (where $\mathrm{Re}(2 s - 1) > 1 / 2$). By Corollary~4.3(1)--(2), $\Phi_{\mathrm{reg}}$ is holomorphic on the entire half-plane $\{\mathrm{Re}(s) > 3 / 4\}$ and $F$ continues holomorphically to $\{\mathrm{Re}(s) > 3 / 4\}$ with $\frac{d}{ds}(s F(s)) = \Phi_{\mathrm{reg}}(s)$, and therefore
+\begin{equation}\tag{6.6}
+-F'(s) = \frac{-\Phi_{\mathrm{reg}}(s) + F(s)}{s} \qquad \bigl(\mathrm{Re}(s) > 3 / 4\bigr).
+\end{equation}
+
+Define the measurable log-weighted defect function
+\begin{equation}\tag{6.7}
+g(t) = \bigl(K_0 + 1\bigr) t^{3/4} - \varepsilon \, a(\lfloor t \rfloor) \log t \qquad (t > 1).
+\end{equation}
+
+Check eventual nonnegativity of $g$: set $N_1 = \max(N_0, \lceil K_0 \rceil + 4)$, and for $t \ge N_1$ put $n = \lfloor t \rfloor \ge N_1 \ge N_0 \ge 2$, so $n \le t < n + 1$. If $\varepsilon \, a(n) \le 0$, then $-\varepsilon \, a(n) \log t \ge 0$ and $g(t) \ge (K_0 + 1) t^{3/4} > 0$. If $\varepsilon \, a(n) > 0$, then using $\log t = \log n + \log(t / n) \le \log n + (t - n) / n \le \log n + 1 / n$ and $\varepsilon \, a(n) \le K_0 n^{3/4} / \log n$ (together with $n > K_0$ and $\log n \ge \log 4 > 1$, so $n \log n > K_0$), we obtain
+\[
+\varepsilon \, a(n) \log t \le \varepsilon \, a(n) \log n + \frac{K_0 n^{3/4}}{n \log n} \le K_0 n^{3/4} + n^{3/4} \le (K_0 + 1) t^{3/4},
+\]
+
+so $g(t) \ge 0$ for all $t \ge N_1$. Moreover, $|g(t)| \le C_g t^{3/2}$ for all $t > 1$ (since $|a(\lfloor t \rfloor)| \le 6 t$ and $\log t \le 2 t^{1/2}$). For $\mathrm{Re}(s) > 3 / 2$, the Mellin integral of $g$ evaluates to
+\begin{equation}\tag{6.8}
+\int_1^{\infty} g(t) \, t^{-s - 1} \, dt = \frac{K_0 + 1}{s - 3 / 4} + \varepsilon \, F'(s),
+\end{equation}
+
+because $-F'(s) = \int_1^{\infty} a(\lfloor t \rfloor) (\log t) t^{-s - 1} \, dt$. Since the right-hand side of (6.8) is holomorphic on the entire half-plane $\{\mathrm{Re}(s) > 3 / 4\}$ (in particular along the real ray $(3 / 4, \infty)$), Proposition~5.2 (with $\alpha = 3 / 4$ and $B = 3 / 2$) implies that $g(t) t^{-s - 1} \in L^1(1, \infty)$ and (6.8) holds for \emph{every} $s \in \mathbb{C}$ with $\mathrm{Re}(s) > 3 / 4$.
+
+Split $g = g_0 + g_+$ with $g_0(t) = g(t) \mathbf{1}_{t < N_1}$ and $g_+(t) = g(t) \mathbf{1}_{t \ge N_1} \ge 0$, and let $G_0(s) = \int_1^{N_1} g_0(t) t^{-s - 1} \, dt$ (an entire function, uniformly bounded on $\{\mathrm{Re}(s) \ge 3 / 4\}$). For every $T \ge 4$, every $u \in \mathbb{R}$, and every $\delta > 0$, setting $s(\delta, \tau) = \frac{3}{4} + \delta + i \tau$, weighting $G_+(s(\delta, \tau)) = \frac{K_0 + 1}{\delta + i \tau} + \varepsilon \, F'(s(\delta, \tau)) - G_0(s(\delta, \tau))$ by $(1 - |\tau| / T) e^{i \tau u}$ on $(-T, T]$, changing variables $t = e^v$ ($v > 0$), and applying Fubini's theorem and Lemma~6.2(1) gives
+\begin{equation}\tag{6.9}
+\mathrm{Re} \int_{-T}^T \Bigl(1 - \frac{|\tau|}{T}\Bigr) e^{i \tau u} G_+\bigl(s(\delta, \tau)\bigr) \, d\tau = \int_0^{\infty} g_+(e^v) \, e^{-(3/4 + \delta) v} \, K_T(u - v) \, dv \ge 0,
+\end{equation}
+
+since $g_+(e^v) \ge 0$, $e^{-(3/4 + \delta) v} > 0$, and $K_T(u - v) \ge 0$.
+
+\emph{Step 2 (Exact partial-fraction and pole decomposition on $\{\mathrm{Re}(s) = 3 / 4 + \delta\}$).} Fix an arbitrary bandwidth $T \ge 4$, and let $\eta_1 = \eta \in (0, 1 / 8]$, $S_T$, and $R_T$ be furnished by Lemma~6.3, where $S_T$ is the finite set of zeros $\rho = \frac{1}{2} + i \gamma_\rho$ of $\xi$ with $0 < \gamma_\rho \le 2 T$. Write $p_+(\rho) = \frac{3}{4} + i \frac{\gamma_\rho}{2}$ and $p_-(\rho) = \frac{3}{4} - i \frac{\gamma_\rho}{2} = \overline{p_+(\rho)}$. Combining (6.8), (6.6), and Lemma~6.3 yields, for every $\delta \in (0, \eta_1)$ and $\tau \in (-T, T]$,
+\begin{equation}\tag{6.10}
+\begin{aligned}
+G_+\bigl(s(\delta, \tau)\bigr) &= \frac{K_0 + 1}{\delta + i \tau} - \varepsilon \, \frac{1 / 2}{s(\delta, \tau) (\delta + i \tau)} + \mathcal{R}(\delta, \tau) \\
+&\quad - \varepsilon \sum_{\rho \in S_T} \mathrm{ord}_\rho(\xi) \biggl(\frac{1}{s(\delta, \tau) (s(\delta, \tau) - p_+(\rho))} + \frac{1}{s(\delta, \tau) (s(\delta, \tau) - p_-(\rho))}\biggr),
+\end{aligned}
+\end{equation}
+
+where $\mathcal{R}(\delta, \tau) = -\varepsilon \, \frac{R_T(s(\delta, \tau)) + F(s(\delta, \tau))}{s(\delta, \tau)} - G_0(s(\delta, \tau))$. Applying the algebraic partial-fraction identity
+\begin{equation}\tag{6.11}
+\frac{1}{s (s - p_0)} = \frac{1}{p_0 (s - p_0)} - \frac{1}{p_0 s} \qquad (p_0 \ne 0)
+\end{equation}
+
+to $p_0 = 3 / 4$ (where $\frac{1 / 2}{3 / 4} = \frac{2}{3}$) and to each $p_{\pm}(\rho)$ separates every singular term of (6.10) into a pure simple pole $\frac{1}{\delta + i (\tau - \tau_0)}$ plus a smooth multiple of $\frac{1}{s(\delta, \tau)}$:
+\begin{equation}\tag{6.12}
+G_+\bigl(s(\delta, \tau)\bigr) = \frac{K_0 + 1 - \frac{2}{3} \varepsilon}{\delta + i \tau} - \varepsilon \sum_{\rho \in S_T} \mathrm{ord}_\rho(\xi) \biggl(\frac{1 / p_+(\rho)}{\delta + i (\tau - \gamma_\rho / 2)} + \frac{1 / p_-(\rho)}{\delta + i (\tau + \gamma_\rho / 2)}\biggr) + \widetilde{\mathcal{R}}(\delta, \tau),
+\end{equation}
+
+where
+\begin{equation}\tag{6.13}
+\widetilde{\mathcal{R}}(\delta, \tau) = \frac{\varepsilon}{s(\delta, \tau)} \biggl(\frac{2}{3} + \sum_{\rho \in S_T} \mathrm{ord}_\rho(\xi) \Bigl(\frac{1}{p_+(\rho)} + \frac{1}{p_-(\rho)}\Bigr) - R_T\bigl(s(\delta, \tau)\bigr) - F\bigl(s(\delta, \tau)\bigr)\biggr) - G_0\bigl(s(\delta, \tau)\bigr).
+\end{equation}
+
+\emph{Step 3 (Dominated passage to the boundary $\delta \to 0^+$ and Riemann-Lebesgue decay).} Let $\mathcal{E}_T = \{0\} \cup \{\pm \gamma_\rho / 2 : \rho \in S_T\}$, a finite set of Lebesgue measure $0$. By the fundamental theorem of calculus along the horizontal segment $[\delta, \eta_1]$,
+\begin{equation}\tag{6.14}
+s(\delta, \tau) F\bigl(s(\delta, \tau)\bigr) = s(\eta_1, \tau) F\bigl(s(\eta_1, \tau)\bigr) + \int_{\delta}^{\eta_1} \bigl(-\Phi_{\mathrm{reg}}(s(x, \tau))\bigr) \, dx \qquad (\delta \in (0, \eta_1),\; \tau \in [-T, T]).
+\end{equation}
+
+Let $M_{\mathrm{top}} = \sup_{|\tau| \le T} |s(\eta_1, \tau) F(s(\eta_1, \tau))| + \eta_1 \sup_{x \in [0, \eta_1],\, |\tau| \le T} |R_T(s(x, \tau))| < \infty$. Since $|s(\delta, \tau)| \ge \mathrm{Re}(s(\delta, \tau)) > 3 / 4$, combining (6.14), Lemma~6.3, and Lemma~6.2(4) bounds $|F(s(\delta, \tau))|$ for all $\delta \in (0, \eta_1)$ and all $\tau \in (-T, T] \setminus \mathcal{E}_T$ by the $\delta$-independent integrable majorant
+\begin{equation}\tag{6.15}
+\frac{4}{3} \biggl(M_{\mathrm{top}} + \frac{1}{2} D_{\eta_1, 0}(\tau) + \sum_{\rho \in S_T} \mathrm{ord}_\rho(\xi) \bigl(D_{\eta_1, \gamma_\rho / 2}(\tau) + D_{\eta_1, -\gamma_\rho / 2}(\tau)\bigr)\biggr) \in L^1(-T, T).
+\end{equation}
+
+Moreover, for each fixed $\tau \in (-T, T] \setminus \mathcal{E}_T$, the integrand $-\Phi_{\mathrm{reg}}(s(x, \tau))$ is continuous on $[0, \eta_1]$, so $F(s(\delta, \tau))$ converges as $\delta \to 0^+$ to a limit $F_*(\tau)$, while $R_T(s(\delta, \tau)) \to R_T(\frac{3}{4} + i \tau)$ and $G_0(s(\delta, \tau)) \to G_0(\frac{3}{4} + i \tau)$. Therefore $(1 - |\tau| / T) \widetilde{\mathcal{R}}(\delta, \tau)$ converges almost everywhere on $(-T, T]$ as $\delta \to 0^+$ to an integrable boundary function $\mathcal{H}_T(\tau) \in L^1(-T, T)$ independent of $u$, with a $\delta$-independent $L^1(-T, T)$ majorant.
+
+Applying dominated convergence to $\int_{-T}^T (1 - |\tau| / T) e^{i \tau u} \widetilde{\mathcal{R}}(\delta, \tau) \, d\tau$ and Lemma~6.2(2) to each simple-pole term in (6.12) (observing that $1 - |\pm \gamma_\rho / 2| / T = 1 - \gamma_\rho / (2 T) \ge 0$ and that for $p_-(\rho) = \overline{p_+(\rho)}$, $\mathrm{Re}(e^{-i \gamma_\rho u / 2} / p_-(\rho)) = \mathrm{Re}(e^{i \gamma_\rho u / 2} / p_+(\rho))$), we pass to the limit $\delta \to 0^+$ in (6.9) and obtain, for \emph{every} $u > 0$:
+\begin{equation}\tag{6.16}
+0 \le 2 \pi \Bigl(K_0 + 1 - \frac{2}{3} \varepsilon\Bigr) + \sum_{\rho \in S_T} M_\rho(u) + \mathrm{Tail}_T(u) + \mathrm{Re} \int_{-T}^T \mathcal{H}_T(\tau) \, e^{i \tau u} \, d\tau,
+\end{equation}
+
+where
+\begin{equation}\tag{6.17}
+M_\rho(u) = 2 \pi \, \mathrm{ord}_\rho(\xi) \Bigl(1 - \frac{\gamma_\rho}{2 T}\Bigr) \cdot \bigl(-2 \varepsilon\bigr) \, \mathrm{Re}\Bigl(\frac{e^{i \gamma_\rho u / 2}}{3 / 4 + i \gamma_\rho / 2}\Bigr)
+\end{equation}
+
+and $|\mathrm{Tail}_T(u)| \le C_{\mathrm{tail}}(T) / u$ collects the explicit $O(4 / (T u))$ Fejer tail bounds from Lemma~6.2(2). By Lemma~6.2(3), $\lim_{u \to +\infty} \int_{-T}^T \mathcal{H}_T(\tau) e^{i \tau u} \, d\tau = 0$, and $\lim_{u \to +\infty} \mathrm{Tail}_T(u) = 0$. Hence there exists $U_*(T) \ge 1$ such that $|\mathrm{Tail}_T(u)| + \bigl|\int_{-T}^T \mathcal{H}_T(\tau) e^{i \tau u} \, d\tau\bigr| \le 2 \pi$ for all $u \ge U_*(T)$, reducing (6.16) to
+\begin{equation}\tag{6.18}
+0 \le 2 \pi \Bigl(K_0 + 2 - \frac{2}{3} \varepsilon\Bigr) + \sum_{\rho \in S_T} M_\rho(u) \qquad \text{for all } u \ge U_*(T).
+\end{equation}
+
+\emph{Step 4 (Shifted Dirichlet phase alignment $u = q + \varepsilon \pi / T$).} Put $N_{\mathrm{tot}} = \sum_{\rho \in S_T} \mathrm{ord}_\rho(\xi) = N(2 T)$, $Q = 100 (N_{\mathrm{tot}} + 1) \ge 100$, and $M = \lceil U_*(T) + \pi / T + 1 \rceil \ge 1$. Apply Lemma~6.1 to $S_T$ with frequencies $\alpha_\rho = \gamma_\rho / (4 \pi)$, precision $Q$, and multiplier $M$, obtaining an integer $q \ge M$ and integers $m_\rho \in \mathbb{Z}$ ($\rho \in S_T$) such that $|q \gamma_\rho / (4 \pi) - m_\rho| \le 1 / Q$. Set
+\begin{equation}\tag{6.19}
+u = q + \varepsilon \, \frac{\pi}{T} \ge U_*(T) + 1 > U_*(T).
+\end{equation}
+
+For each $\rho \in S_T$, define $\phi_\rho = \frac{\pi \gamma_\rho}{2 T} \in (0, \pi]$ and $\theta_0(\rho) = \varepsilon \phi_\rho$. Since $\frac{\gamma_\rho u}{2} - (2 \pi m_\rho + \theta_0(\rho)) = 2 \pi \bigl(q \frac{\gamma_\rho}{4 \pi} - m_\rho\bigr)$ has modulus at most $2 \pi / Q$, periodicity of $e^{i z}$ and the unit-circle Lipschitz bound $|e^{i x} - e^{i y}| \le |x - y|$ yield $|e^{i \gamma_\rho u / 2} - e^{i \theta_0(\rho)}| \le 2 \pi / Q$. Rewriting $\frac{2}{3 / 4 + i \gamma_\rho / 2} = \frac{4}{3 / 2 + i \gamma_\rho}$ and noting $|3 / 2 + i \gamma_\rho| \ge 3 / 2$, we obtain
+\begin{equation}\tag{6.20}
+-2 \varepsilon \, \mathrm{Re}\Bigl(\frac{e^{i \gamma_\rho u / 2}}{3 / 4 + i \gamma_\rho / 2}\Bigr) \le -4 \varepsilon \, \mathrm{Re}\Bigl(\frac{e^{i \varepsilon \phi_\rho}}{3 / 2 + i \gamma_\rho}\Bigr) + 4 \cdot \frac{4 \pi}{3 Q} = \frac{-6 \varepsilon \cos \phi_\rho - 4 \gamma_\rho \sin \phi_\rho}{9 / 4 + \gamma_\rho^2} + \frac{16 \pi}{3 Q},
+\end{equation}
+
+using $\cos(\varepsilon \phi_\rho) = \cos \phi_\rho$, $\sin(\varepsilon \phi_\rho) = \varepsilon \sin \phi_\rho$, and $\varepsilon^2 = 1$. Now multiply each of the three terms on the right-hand side of (6.20) by the Fejer weight $w_\rho = 1 - \gamma_\rho / (2 T) \in [0, 1]$:
+\begin{enumerate}
+\item \emph{Cosine residue:} $w_\rho \, \frac{-6 \varepsilon \cos \phi_\rho}{9 / 4 + \gamma_\rho^2} \le \frac{6}{9 / 4 + \gamma_\rho^2}$ since $|\varepsilon| = 1$, $|\cos \phi_\rho| \le 1$, and $0 \le w_\rho \le 1$.
+\item \emph{Dirichlet perturbation:} Since $\pi < 4$ and $Q = 100 (N_{\mathrm{tot}} + 1)$, we have $w_\rho \, \frac{16 \pi}{3 Q} < \frac{64}{300 (N_{\mathrm{tot}} + 1)} < \frac{1}{2 (N_{\mathrm{tot}} + 1)}$.
+\item \emph{Coherent negative main term:} Because $\phi_\rho \in (0, \pi]$, we have $\sin \phi_\rho \ge 0$, so $-w_\rho \, \frac{4 \gamma_\rho \sin \phi_\rho}{9 / 4 + \gamma_\rho^2} \le 0$ for \emph{every} $\rho \in S_T$. Moreover, whenever $\frac{3}{2} < \gamma_\rho \le T$, we have $w_\rho = 1 - \frac{\gamma_\rho}{2 T} \ge \frac{1}{2}$, $\phi_\rho \in (0, \pi / 2]$ (so Jordan's inequality gives $\sin \phi_\rho \ge \frac{2}{\pi} \phi_\rho = \frac{\gamma_\rho}{T}$), and $9 / 4 + \gamma_\rho^2 < 2 \gamma_\rho^2$ (as $\gamma_\rho^2 > 9 / 4$), whence
+\[
+w_\rho \, \frac{4 \gamma_\rho \sin \phi_\rho}{9 / 4 + \gamma_\rho^2} \ge \frac{1}{2} \cdot 4 \cdot \frac{\gamma_\rho^2 / T}{2 \gamma_\rho^2} = \frac{1}{T}.
+\]
+\end{enumerate}
+
+Multiplying (1)--(3) by $2 \pi \, \mathrm{ord}_\rho(\xi)$ and summing over $\rho \in S_T$, applying Corollary~3.6(2) to the first sum and $\sum_{\rho \in S_T} \frac{\mathrm{ord}_\rho(\xi)}{2 (N_{\mathrm{tot}} + 1)} = \frac{N_{\mathrm{tot}}}{2 (N_{\mathrm{tot}} + 1)} \le \frac{1}{2}$ to the second sum, gives
+\begin{equation}\tag{6.21}
+\sum_{\rho \in S_T} M_\rho(u) \le 2 \pi \biggl(6 C_{\mathrm{sq}} + \frac{1}{2} - \frac{N(T) - N(3 / 2)}{T}\biggr).
+\end{equation}
+
+\emph{Step 5 (Contradiction via Theorem~3.5).} Substituting (6.21) into (6.18), dividing by $2 \pi > 0$, and using $-\frac{2}{3} \varepsilon \le \frac{2}{3}$ gives, for \emph{every} $T \ge 4$,
+\begin{equation}\tag{6.22}
+\frac{N(T)}{T} \le \frac{N(3 / 2)}{T} + K_0 + \frac{19}{6} + 6 C_{\mathrm{sq}} \le N(3 / 2) + K_0 + 4 + 6 C_{\mathrm{sq}} = M_*.
+\end{equation}
+
+Invoking Theorem~3.5 with $c = 1 / (4 \pi) < 1 / (2 \pi)$ and $T_0 = \max\bigl(4, \exp(4 \pi (M_* + 1))\bigr)$ yields $T \ge T_0 \ge 4$ such that $N(T) / T \ge \frac{1}{4 \pi} \log T \ge M_* + 1$, contradicting (6.22). Thus $E_\varepsilon$ is infinite for both $\varepsilon = +1$ and $\varepsilon = -1$.
+\end{proof}
+
+\subsection{Synthesis of Theorems 1.1 and 1.3 and Corollary 1.2}
+
+\begin{proof}[Proof of Theorem~1.1]
+(a) By Corollary~3.6(1), $\Theta \ge 1 / 2$. We split by excluded middle on whether $\Theta = 1 / 2$ or $\Theta > 1 / 2$:
+\begin{itemize}
+\item If $\Theta = 1 / 2$, then every zero $\rho$ of $\zeta$ in $\{0 < \mathrm{Re}(\rho) < 1\}$ satisfies $\mathrm{Re}(\rho) \le 1 / 2$ and (since $\xi(1 - \rho) = \xi(\rho) = 0$) $1 - \mathrm{Re}(\rho) \le 1 / 2$, hence $\mathrm{Re}(\rho) = 1 / 2$. Theorem~6.4 yields the conclusion for every $K \in \mathbb{R}$.
+\item If $\Theta > 1 / 2$, set $\sigma = \frac{1}{2} \bigl(\frac{3}{4} + \frac{1 + \Theta}{2}\bigr)$, so $\frac{3}{4} < \sigma < \frac{1 + \Theta}{2}$. Since $\sigma - 3 / 4 > 0$, there exists $N \ge 2$ such that $n^{\sigma} \ge K n^{3/4} / \log n$ and $-n^{\sigma} \le -K n^{3/4} / \log n$ for all $n \ge N$ (for $n \ge 3$, $\log n > 1$, so $n^{\sigma - 3/4} \log n \ge n^{\sigma - 3/4} \to +\infty$). Removing the finite set $\{0, 1, \dots, N - 1\}$ from the two infinite sets furnished by Theorem~5.4 yields infinitely many $n \ge 2$ with $a(n) > K n^{3/4} / \log n$ and infinitely many $n \ge 2$ with $a(n) < -K n^{3/4} / \log n$.
+\end{itemize}
+
+(b) Let $\sigma < (1 + \Theta) / 2$. If $\Theta > 1 / 2$, apply Theorem~5.4 directly. If $\Theta = 1 / 2$, then $\sigma < 3 / 4$; set $\delta = 3 / 4 - \sigma > 0$ and apply part (a) with $K = 1 / \delta > 0$. For every $n \ge 2$, applying $\log x \le x - 1 < x$ to $x = n^{\delta}$ gives $\delta \log n < n^{\delta}$, so $n^{\sigma} = n^{3/4 - \delta} \le \frac{1}{\delta} \frac{n^{3/4}}{\log n} = K \frac{n^{3/4}}{\log n}$, and the two infinite sets from part (a) yield infinitely many $n \ge 1$ with $a(n) > n^{\sigma}$ and infinitely many $n \ge 1$ with $a(n) < -n^{\sigma}$.
+\end{proof}
+\begin{proof}[Proof of Corollary~1.2]
+Applying Theorem~1.1(a) at $K = 0$ yields infinitely many $n \ge 2$ (hence $n \ge 1$) with $a(n) > 0$ and infinitely many $n \ge 2$ with $a(n) < 0$. Given any $N \in \mathbb{N}$, since $\{m \ge 1 : a(m) > 0\}$ is infinite it cannot be contained in $[0, N - 1]$, giving $m \ge N$ with $a(m) > 0$; similarly $\{k \ge 1 : a(k) < 0\}$ cannot be contained in $[0, m]$, giving $k > m$ with $a(k) < 0$. The initial values were established in Lemma~2.2.
+\end{proof}
+\begin{proof}[Proof of Theorem~1.3]
+(a) Given $K \in \mathbb{R}$, set $K' = K + 48$ and apply Theorem~1.1(a) with constant $K'$. For every $n \ge 2$, Proposition~2.3 gives $|R(n)| \le 4 n^{2/3}$, while applying $\log x \le x - 1 < x$ to $x = n^{1/12}$ yields $\log n \le 12 n^{1/12}$. Hence $4 n^{2/3} \log n \le 48 n^{2/3 + 1/12} = 48 n^{3/4}$, i.e., $|R(n)| \le 48 n^{3/4} / \log n$ for all $n \ge 2$. Therefore $a(n) = \Delta(n) + R(n) > (K + 48) n^{3/4} / \log n$ implies $\Delta(n) > K n^{3/4} / \log n$, and $a(n) < -(K + 48) n^{3/4} / \log n$ implies $\Delta(n) < -K n^{3/4} / \log n$.
+
+(b) Given $K \in \mathbb{R}$, set $K' = 4 \max(K, 0) + 24$ and apply part (a) with constant $K'$. For any $n \ge 4$, put $m = \lfloor \sqrt{n} \rfloor \ge 2$, so $m^2 \le n < (m + 1)^2$, i.e., $0 \le n - m^2 \le 2 m$. First, $\Delta(n) = \pi(n) - S(m)$ differs from $\pi(m^2) - S(m)$ by $\pi(n) - \pi(m^2) \in [0, n - m^2] \subseteq [0, 2 m]$, so
+\[
+\bigl|(\pi(m^2) - S(m)) - \Delta(n)\bigr| \le 2 m \le 2 n^{1/2} \le \frac{24 n^{3/4}}{\log n},
+\]
+
+using $\log n = 4 \log(n^{1/4}) \le 4 n^{1/4} \le 12 n^{1/4}$. Second, $m \le n^{1/2}$ implies $m^{3/2} \le n^{3/4}$, and $n < (m + 1)^2 \le (2 m)^2 = m^4$ (since $2 \le m \implies 2 m \le m^2$) implies $\log n \le 4 \log m$, so
+\[
+\frac{K m^{3/2}}{\log m} \le \frac{\max(K, 0) \, n^{3/4}}{(\log n) / 4} = \frac{4 \max(K, 0) \, n^{3/4}}{\log n}.
+\]
+
+Hence $\Delta(n) > K' n^{3/4} / \log n$ forces $\pi(m^2) - S(m) > K m^{3/2} / \log m$, and $\Delta(n) < -K' n^{3/4} / \log n$ forces $\pi(m^2) - S(m) < -K m^{3/2} / \log m$. Finally, if $A \subseteq \mathbb{N}$ is infinite then $\{\lfloor \sqrt{n} \rfloor : n \in A,\, n \ge 4\}$ is infinite (if it were bounded above by $M$, then every $n \in A$ with $n \ge 4$ would satisfy $n < (M + 1)^2$), yielding infinitely many $m \ge 2$ on each side.
+\end{proof}
+
+\section{Computational Evidence and Formal Verification}
+
+\subsection{Numerical behavior of \texorpdfstring{$a(n)$}{a(n)} up to \texorpdfstring{$N = 10^6$}{N = 10 to the 6} and finite-\texorpdfstring{$T$}{T} Fejer thresholds}
+
+Table~1 records the first twelve strict sign transitions of $a(n)$ (indices $n \ge 2$ where $a(n) \ne 0$ and $a(n)$ has opposite sign to the last preceding nonzero value of $a$), together with the decomposition $a(n) = \Delta(n) + R(n)$ from (1.3). Every negative transition occurs at a proper prime power ($3^3 = 27$, $7^2 = 49$, $11^2 = 121$, $13^2 = 169$, $17^2 = 289$, $7^3 = 343$), while every positive transition occurs at a prime.
+
+\begin{table}[htbp]
+\centering
+\caption{The first twelve strict sign transitions of OEIS A380117, with exact decomposition $a(n) = \Delta(n) + R(n)$.}
+\label{tab:t1}
+\small
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{@{}rrlrrr@{}}
+\toprule
+Flip & $n$ & Prime-power or prime & $a(n)$ & $\Delta(n)$ & $R(n)$ \\
+\midrule
+1 & 27 & $3^3$ & $-2$ & $-1$ & $-1$ \\
+2 & 41 & prime & $+1$ & $+3$ & $-2$ \\
+3 & 49 & $7^2$ & $-3$ & $-2$ & $-1$ \\
+4 & 71 & prime & $+1$ & $+3$ & $-2$ \\
+5 & 121 & $11^2$ & $-1$ & $+2$ & $-3$ \\
+6 & 157 & prime & $+1$ & $+9$ & $-8$ \\
+7 & 169 & $13^2$ & $-9$ & $-2$ & $-7$ \\
+8 & 227 & prime & $+1$ & $+8$ & $-7$ \\
+9 & 289 & $17^2$ & $-6$ & $+3$ & $-9$ \\
+10 & 337 & prime & $+1$ & $+10$ & $-9$ \\
+11 & 343 & $7^3$ & $-5$ & $+10$ & $-15$ \\
+12 & 479 & prime & $+1$ & $+15$ & $-14$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~2 summarizes the cumulative count of strict sign transitions, the partition of $\{1, \dots, N\}$ into $\{a(n) > 0\}$, $\{a(n) < 0\}$, and $\{a(n) = 0\}$, the running minimum and maximum of $a(n)$, and the terminal decomposition $a(N) = \Delta(N) + R(N)$ across the decade checkpoints $N = 10^1, 10^2, \dots, 10^6$. Across all $1 \le n \le 10^6$, the maximum of $|R(n)| / n^{2/3}$ is attained at $n = 4$ with $|R(4)| / 4^{2/3} = 4^{-2/3} \approx 0.39685$, well below the uniform constant $4$ of Proposition~2.3. Notice the marked emergence of the $+\frac{2}{3} n^{3/4} / \log n$ Chebyshev bias: between $N = 10^3$ and $N = 10^6$, the fraction of positive terms rises from $49.9\%$ to $83.3\%$, illustrating why the asymptotic persistence of negative excursions requires the collective constructive interference of the nontrivial zeros of $\zeta(s)$ proved in Theorems 5.4 and 6.4.
+
+\begin{table}[htbp]
+\centering
+\caption{Cumulative sign changes, sign distribution, extrema, and bias decomposition of $a(n)$ on $[1, N]$ for $N = 10^1, \dots, 10^6$.}
+\label{tab:t2}
+\scriptsize
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}rrrrrrrrrr@{}}
+\toprule
+$N$ & Flips & $|\{a > 0\}|$ & $|\{a < 0\}|$ & $|\{a = 0\}|$ & $\min_{n \le N} a(n)$ & $\max_{n \le N} a(n)$ & $a(N)$ & $\Delta(N)$ & $R(N)$ \\
+\midrule
+$10$ & $0$ & $7$ & $0$ & $3$ & $0$ (at $1$) & $+3$ (at $7$) & $0$ & $-1$ & $+1$ \\
+$10^2$ & $4$ & $59$ & $24$ & $17$ & $-3$ (at $49$) & $+4$ (at $23$) & $+4$ & $+8$ & $-4$ \\
+$10^3$ & $17$ & $499$ & $442$ & $59$ & $-19$ (at $361$) & $+26$ (at $839$) & $-10$ & $+8$ & $-18$ \\
+$10^4$ & $44$ & $6147$ & $3664$ & $189$ & $-68$ (at $5329$) & $+121$ (at $9403$) & $+91$ & $+169$ & $-78$ \\
+$10^5$ & $76$ & $72577$ & $27072$ & $351$ & $-423$ (at $80089$) & $+516$ (at $94229$) & $+91$ & $+386$ & $-295$ \\
+$10^6$ & $144$ & $832779$ & $166350$ & $871$ & $-913$ (at $436921$) & $+2493$ (at $935071$) & $+1268$ & $+2371$ & $-1103$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+To illustrate quantitatively how few critical-line zeros of $\zeta(s)$ already suffice for the Fejer-weighted oscillatory sum in (6.16)--(6.17) to overcome the $+2 / 3 \approx 0.666667$ Chebyshev bias and force negative values of $a(n)$ under RH, define
+\[
+W(T) = \sum_{0 < \gamma \le 2 T} \frac{1 - \gamma / (2 T)}{\sqrt{9 / 16 + \gamma^2 / 4}},
+\]
+
+so that maximal coherent alignment of the conjugate-pair amplitudes in (6.16)--(6.17) achieves $2 W(T)$, while simultaneous alignment to within $|\theta_\rho| \le \pi / 4$ achieves $\sqrt{2} \, W(T)$. Table~3 evaluates $2 W(T)$, $2 W(T) - 2 / 3$, and $\sqrt{2} \, W(T) - 2 / 3$ at six bandwidths $2 T \in \{15, 25, 40, 50, 75, 100\}$: already at $2 T = 75$ ($T = 37.5$, first $18$ zeros $\gamma_1 \approx 14.1347, \dots, \gamma_{18} \approx 72.0672$), $2 W(T) = 0.897784 > 2 / 3$, and by $2 T = 100$ ($T = 50$, first $29$ zeros), $\sqrt{2} \, W(T) - 2 / 3 = +0.186523 > 0$, while as $T \to \infty$, $2 W(T) \sim \frac{1}{\pi} (\log(2 T))^2 \to +\infty$ drives $a(n) (\log n) / n^{3/4}$ past every threshold $\pm K$.
+
+\begin{table}[htbp]
+\centering
+\caption{Finite-bandwidth Fejer zero-sum amplitudes $2 W(T)$ versus the $+2 / 3$ Chebyshev bias of $a(n)$.}
+\label{tab:t3}
+\small
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+$2 T$ & $T$ & $N(2 T)$ & $2 W(T)$ & $2 W(T) - 2 / 3$ & $\sqrt{2} \, W(T) - 2 / 3$ \\
+\midrule
+$15$ & $7.5$ & $1$ & $0.016233$ & $-0.650433$ & $-0.655188$ \\
+$25$ & $12.5$ & $2$ & $0.152504$ & $-0.514163$ & $-0.558830$ \\
+$40$ & $20.0$ & $6$ & $0.391119$ & $-0.275548$ & $-0.390104$ \\
+$50$ & $25.0$ & $10$ & $0.544602$ & $-0.122064$ & $-0.281575$ \\
+$75$ & $37.5$ & $18$ & $0.897784$ & $+0.231118$ & $-0.031837$ \\
+$100$ & $50.0$ & $29$ & $1.206592$ & $+0.539925$ & $+0.186523$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Machine-verified formalization in Lean 4}
+
+Every definition, auxiliary lemma, and theorem in Sections 1--6 has been formalized and verified from first principles in Lean 4 with Mathlib in \leandecl{OeisA380117.\allowbreak{}lean} within the namespace \leandecl{OeisA380117}, with zero unproved assumptions and depending solely on the three standard foundational axioms \leandecl{propext}, \leandecl{Classical.\allowbreak{}choice}, and \leandecl{Quot.\allowbreak{}sound}. The fourteen public definitions occupy the opening specification block of \leandecl{OeisA380117.\allowbreak{}lean}: \leandecl{expMangoldt} (\leandecl{\#L39}), \leandecl{primeOrZero} (\leandecl{\#L43}), \leandecl{sum\allowbreak{}Proper\allowbreak{}Prime\allowbreak{}Pow} (\leandecl{\#L48}), \leandecl{a} (\leandecl{\#L53}), \leandecl{proper\allowbreak{}Divisor\allowbreak{}Lcm} (\leandecl{\#L58}), \leandecl{maple\allowbreak{}Exp\allowbreak{}Lambda} (\leandecl{\#L63}), \leandecl{prime\allowbreak{}Count} (\leandecl{\#L67}), \leandecl{sum\allowbreak{}Primes} (\leandecl{\#L71}), \leandecl{prime\allowbreak{}Square\allowbreak{}Race} (\leandecl{\#L76}), \leandecl{higher\allowbreak{}Prime\allowbreak{}Power\allowbreak{}Bias} (\leandecl{\#L81}), \leandecl{completed\allowbreak{}Xi} (\leandecl{\#L86}), \leandecl{zeta\allowbreak{}Zero\allowbreak{}Count} (\leandecl{\#L91}), \leandecl{zeta\allowbreak{}Zero\allowbreak{}Sup} (\leandecl{\#L99}), and \leandecl{seqMellin} (\leandecl{\#L103}). Table~4 lists all twenty exported theorems in ascending source order together with their corresponding paper results.
+
+\begin{table}[htbp]
+\centering
+\caption{Correspondence between the twenty exported theorems of \leandecl{OeisA380117.\allowbreak{}lean} and the results of this paper.}
+\label{tab:t4}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lrl@{}}
+\toprule
+Formal theorem in \leandecl{OeisA380117.\allowbreak{}lean} & Line & Paper reference \\
+\midrule
+\leandecl{exp\allowbreak{}Mangoldt\_\allowbreak{}eq\_\allowbreak{}maple\allowbreak{}Exp\allowbreak{}Lambda} & \leandecl{\#L176} & Proposition~2.1(1) \\
+\leandecl{sum\allowbreak{}Proper\allowbreak{}Prime\allowbreak{}Pow\_\allowbreak{}eq\_\allowbreak{}eldar} & \leandecl{\#L192} & Proposition~2.1(2) \\
+\leandecl{a\_\allowbreak{}step} & \leandecl{\#L209} & Proposition~2.1(3) \\
+\leandecl{a\_\allowbreak{}eq\_\allowbreak{}prime\allowbreak{}Count\_\allowbreak{}sub\_\allowbreak{}proper\allowbreak{}Prime\allowbreak{}Powers} & \leandecl{\#L222} & Proposition~2.1(4) \\
+\leandecl{a\_\allowbreak{}eq\_\allowbreak{}prime\allowbreak{}Count\_\allowbreak{}sub\_\allowbreak{}exponent\_\allowbreak{}sum} & \leandecl{\#L285} & Proposition~2.1(4) \\
+\leandecl{a\_\allowbreak{}initial\_\allowbreak{}sign\_\allowbreak{}witnesses} & \leandecl{\#L346} & Lemma~2.2, Corollary~1.2 \\
+\leandecl{abs\_\allowbreak{}higher\allowbreak{}Prime\allowbreak{}Power\allowbreak{}Bias\_\allowbreak{}le} & \leandecl{\#L611} & Proposition~2.3 \\
+\leandecl{riemannZeta\_\allowbreak{}neg\_\allowbreak{}on\_\allowbreak{}unit\_\allowbreak{}interval} & \leandecl{\#L1007} & Proposition~3.1(2) \\
+\leandecl{completedXi\_\allowbreak{}entire\_\allowbreak{}and\_\allowbreak{}symm} & \leandecl{\#L1112} & Proposition~3.2 \\
+\leandecl{zetaZeroCount\_\allowbreak{}jensen\_\allowbreak{}lower\_\allowbreak{}bound} & \leandecl{\#L2753} & Theorem~3.5 \\
+\leandecl{zetaZeroSup\_\allowbreak{}mem\_\allowbreak{}Icc} & \leandecl{\#L2924} & Corollary~3.6(1) \\
+\leandecl{seq\allowbreak{}Mellin\_\allowbreak{}log\allowbreak{}Deriv\_\allowbreak{}decomposition} & \leandecl{\#L3904} & Theorem~4.2 \\
+\leandecl{a\_\allowbreak{}offCritical\_\allowbreak{}oscillation} & \leandecl{\#L5003} & Theorem~5.4 \\
+\leandecl{a\_\allowbreak{}critical\_\allowbreak{}fejer\_\allowbreak{}oscillation} & \leandecl{\#L7009} & Theorem~6.4 \\
+\leandecl{a\_\allowbreak{}unconditional\_\allowbreak{}super\_\allowbreak{}bias\_\allowbreak{}oscillation} & \leandecl{\#L7474} & Theorem~1.1(a) \\
+\leandecl{a\_\allowbreak{}unconditional\_\allowbreak{}exponent\_\allowbreak{}oscillation} & \leandecl{\#L7508} & Theorem~1.1(b) \\
+\leandecl{prime\allowbreak{}Square\allowbreak{}Race\_\allowbreak{}unconditional\_\allowbreak{}oscillation} & \leandecl{\#L7537} & Theorem~1.3(a) \\
+\leandecl{prime\allowbreak{}Count\_\allowbreak{}sq\_\allowbreak{}sub\_\allowbreak{}sum\allowbreak{}Primes\_\allowbreak{}oscillation} & \leandecl{\#L7568} & Theorem~1.3(b) \\
+\leandecl{a\_\allowbreak{}sign\_\allowbreak{}changes\_\allowbreak{}infinitely\_\allowbreak{}often} & \leandecl{\#L7690} & Corollary~1.2 \\
+\leandecl{a\_\allowbreak{}strict\_\allowbreak{}sign\_\allowbreak{}alternation} & \leandecl{\#L7702} & Corollary~1.2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\clearpage
+\begin{thebibliography}{99}
+
+\bibitem{ref1} C. Axler, \emph{On the sum of the first $n$ prime numbers}, J. Theor. Nombres Bordeaux \textbf{31} (2019), no. 2, 293--311. \url{https://doi.org/10.5802/jtnb.1081}
+
+\bibitem{ref2} M. Deleglise and J.-L. Nicolas, \emph{Maximal product of primes whose sum is bounded}, Proc. Steklov Inst. Math. \textbf{282} (2013), no. Suppl. 1, S73--S102; preprint arXiv:1207.0603. \url{https://arxiv.org/abs/1207.0603}
+
+\bibitem{ref3} M. Deleglise and J.-L. Nicolas, \emph{An arithmetic equivalence of the Riemann hypothesis}, J. Aust. Math. Soc. \textbf{106} (2019), no. 2, 235--273. \url{https://doi.org/10.1017/S1446788718000083}
+
+\bibitem{ref4} G. H. Hardy and J. E. Littlewood, \emph{Contributions to the theory of the Riemann zeta-function and the theory of the distribution of primes}, Acta Math. \textbf{41} (1916), 119--196. \url{https://doi.org/10.1007/BF02422942}
+
+\bibitem{ref5} A. E. Ingham, \emph{The Distribution of Prime Numbers}, Cambridge Tracts in Mathematics and Mathematical Physics, no. 30, Cambridge University Press, Cambridge, 1932.
+
+\bibitem{ref6} A. E. Ingham, \emph{A note on the distribution of primes}, Acta Arith. \textbf{1} (1936), no. 2, 201--211. \url{https://doi.org/10.4064/aa-1-2-201-211}
+
+\bibitem{ref7} E. Landau, \emph{Ueber einen Satz von Tschebyschef}, Math. Ann. \textbf{61} (1906), no. 4, 527--550. \url{https://doi.org/10.1007/BF01449495}
+
+\bibitem{ref8} J. E. Littlewood, \emph{Sur la distribution des nombres premiers}, C. R. Hebd. Seances Acad. Sci. Paris \textbf{158} (1914), 1869--1872.
+
+\bibitem{ref9} P. Luschny, \emph{Sequence A380117: a(n) = n - A380118(n).}, The On-Line Encyclopedia of Integer Sequences, published January 30, 2025. \url{https://oeis.org/A380117}
+
+\bibitem{ref10} P. Luschny, \emph{Sequence A380118: a(n) = Sum\_\{k=1..n\} (A014963(k) - A061397(k)).}, The On-Line Encyclopedia of Integer Sequences, published January 30, 2025. \url{https://oeis.org/A380118}
+
+\bibitem{ref11} G. Martin, P. J. S. Yang, A. Bahrini, P. Bajpai, K. Benli, J. Downey, Y. Y. Li, X. Liang, A. Parvardi, R. Simpson, E. P. White, and C. H. Yip, \emph{An annotated bibliography for comparative prime number theory}, Expo. Math. \textbf{43} (2025), no. 3, article 125644. \url{https://doi.org/10.1016/j.exmath.2024.125644}
+
+\bibitem{ref12} H. L. Montgomery and R. C. Vaughan, \emph{Multiplicative Number Theory I. Classical Theory}, Cambridge Studies in Advanced Mathematics, vol. 97, Cambridge University Press, Cambridge, 2007. \url{https://doi.org/10.1017/CBO9780511618314}
+
+\bibitem{ref13} T. Morrill, D. Platt, and T. Trudgian, \emph{Sign changes in the prime number theorem}, Ramanujan J. \textbf{57} (2022), no. 1, 165--173. \url{https://doi.org/10.1007/s11139-021-00398-8}
+
+\bibitem{ref14} M. J. Mossinghoff and T. S. Trudgian, \emph{Oscillations in weighted arithmetic sums}, Int. J. Number Theory \textbf{17} (2021), no. 7, 1697--1716; preprint arXiv:2007.14537. \url{https://arxiv.org/abs/2007.14537}
+
+\end{thebibliography}
+
+\end{document}

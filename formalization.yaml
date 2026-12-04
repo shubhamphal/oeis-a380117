@@ -1,0 +1,248 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Unconditional Sign Changes and Super-Bias Oscillations of OEIS A380117 and the Prime-Counting versus Prime-Sum Race"
+  description: >-
+    Unconditional Lean 4 resolution of Peter Luschny's sign-change conjecture
+    for OEIS sequence A380117 ("a(n) = n - A380118(n).", published January 30,
+    2025), together with the companion 28-page AMS LaTeX paper in
+    paper/oeis_a380117.tex. Isolating the quadratic prime-power layer expresses
+    a(n) = pi(n) - sum_{p^2 <= n} p + R(n) with uniform bound |R(n)| <= 4 n^(2/3)
+    for all n >= 1, exposing an exact Prime Number Theorem leading cancellation
+    and a persistent positive Chebyshev bias +(2/3) n^(3/4) / log n. Combining an
+    exact Mellin logarithmic-derivative factorization, a dyadic midpoint pole
+    non-cancellation argument paired with Landau's positivity theorem when
+    Theta > 1/2, and an Ingham-Fejer-Poisson-Dirichlet oscillation argument
+    driven by a self-contained averaged-Jensen Riemann-von Mangoldt zero-density
+    lower bound when Theta = 1/2, we prove unconditionally that both
+    a(n) > K n^(3/4) / log n and a(n) < -K n^(3/4) / log n hold infinitely often
+    for every K in R (and a(n) = Omega_pm(n^sigma) for every sigma < (1 + Theta)/2),
+    whence a(n) changes sign infinitely often, and derive matching unconditional
+    super-bias oscillations for pi(n) - sum_{p^2 <= n} p and pi(m^2) - sum_{p <= m} p.
+  authors:
+    - "Shubham Milind Phal"
+    - "Gemini (Google DeepMind)"
+  responsible_maintainers:
+    - "Shubham Milind Phal"
+  license: "Apache-2.0"
+  homepage: "https://github.com/shubhamphal/oeis-a380117"
+
+classification:
+  arxiv: ["math.NT"]
+  msc2020: ["11A25", "11M06", "11M26", "11N05"]
+
+sources:
+  - title: "Unconditional Sign Changes and Super-Bias Oscillations of OEIS A380117 and the Prime-Counting versus Prime-Sum Race"
+    authors:
+      - "Shubham Milind Phal"
+      - "Gemini (Google DeepMind)"
+    type: "original-proof"
+    location: "paper/oeis_a380117.tex"
+    relationship: "other"
+    note: "Original unconditional resolution of Peter Luschny's OEIS A380117 sign-change conjecture and proof of two-sided super-bias oscillations a(n) = Omega_pm(n^(3/4) / log n) for every constant K in R, a(n) = Omega_pm(n^sigma) for every sigma < (1 + Theta)/2, and matching oscillations for pi(n) - sum_{p^2 <= n} p and pi(m^2) - sum_{p <= m} p, formalized from first principles in Lean 4 with companion 28-page AMS LaTeX paper (paper/oeis_a380117.tex, paper/oeis_a380117.pdf)."
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: "Sequence A380117: a(n) = n - A380118(n)."
+    contributors:
+      - name: "Peter Luschny"
+        role: "problem-proposer"
+    id: "https://oeis.org/A380117"
+    type: "web post"
+    location: "https://oeis.org/A380117"
+    relationship: "background"
+    note: "OEIS sequence A380117 (published January 30, 2025 by Peter Luschny; offset 1,3), defining a(n) = n - A380118(n) and posing the verbatim conjecture: 'Conjecture: The sign of the terms changes infinitely often.'"
+    license: "CC-BY-SA-4.0"
+    author_endorsement: "not-contacted"
+  - title: "Sequence A380118: a(n) = Sum_{k=1..n} (A014963(k) - A061397(k))."
+    contributors:
+      - name: "Peter Luschny"
+        role: "author"
+      - name: "Amiram Eldar"
+        role: "other"
+    id: "https://oeis.org/A380118"
+    type: "web post"
+    location: "https://oeis.org/A380118"
+    relationship: "background"
+    note: "Companion OEIS sequence A380118 (published January 30, 2025 by Peter Luschny, with formula A380118(n) = A072107(n) - A034387(n) contributed by Amiram Eldar on January 30, 2025), defining the cumulative proper-prime-power weight subtracted from n in A380117."
+    license: "CC-BY-SA-4.0"
+    author_endorsement: "not-contacted"
+  - title: "Ueber einen Satz von Tschebyschef"
+    authors:
+      - "Edmund Landau"
+    type: "paper"
+    location: "Mathematische Annalen 61 (1906), no. 4, 527-550 (doi:10.1007/BF01449495)"
+    relationship: "background"
+    note: "Landau's positivity theorem for Dirichlet and Mellin integrals of one-signed functions, used in the off-critical regime Theta > 1/2."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "A note on the distribution of primes"
+    authors:
+      - "Albert Edward Ingham"
+    type: "paper"
+    location: "Acta Arithmetica 1 (1936), no. 2, 201-211 (doi:10.4064/aa-1-2-201-211)"
+    relationship: "background"
+    note: "Classical Fejer-kernel smoothing and Dirichlet simultaneous-approximation oscillation method (building on Littlewood 1914), adapted with a shifted-line Poisson-Fejer evaluation and self-contained averaged-Jensen zero-density lower bound in the critical-line regime Theta = 1/2."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+
+status:
+  scope: >-
+    Complete, self-contained proof over ten fine-grained Mathlib imports in
+    OeisA380117.lean (7,711 lines, 14 public definitions, 20 exported theorems)
+    covering: exact combinatorial identities for OEIS A380118 and A380117
+    (including Luschny's divisor-lcm formula and Eldar's identity) and initial
+    sign-change witnesses; the explicit uniform bound |R(n)| <= 4 n^(2/3) on the
+    higher-prime-power remainder; negativity of zeta(sigma) on (0, 1), entireness
+    and functional symmetry of completedXi, the sharp 1/(2 pi) averaged-Jensen
+    Riemann-von Mangoldt zero-density lower bound, and 1/2 <= Theta <= 1; the
+    Mellin logarithmic-derivative decomposition on Re(s) > 2/3; off-critical
+    Omega_pm(n^sigma) oscillation for sigma < (1 + Theta)/2 when Theta > 1/2;
+    critical-line Fejer-Poisson-Dirichlet Omega_pm(n^(3/4) / log n) oscillation
+    for every K in R under RH; and the unconditional theorems resolving
+    Luschny's sign-change conjecture for A380117 and establishing super-bias
+    oscillations for a(n), pi(n) - sum_{p^2 <= n} p, and pi(m^2) - sum_{p <= m} p.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Gemini"]
+      framework: "Google DeepMind multi-agent proving harness"
+      tool_setup: "Gemini multi-agent system performing analytic proof design, Lean 4 formalization, independent referee and comparator verification, and companion AMS LaTeX paper authoring."
+      cost:
+        wall_time: "approximately 4 hours end-to-end"
+        spend_usd: "not tracked"
+        hardware: "cloud compute"
+      prompting_notes: "Problem sourced from OEIS sequence A380117; formalized from first principles over fine-grained Mathlib imports without sorry, decide tactic, native_decide, heartbeat overrides, or custom axioms, and audited independently."
+  spend_usd: "not tracked"
+  notes: "Human author directed problem selection, prior-art verification, and submission review; Gemini agents developed the unconditional analytic oscillation proof, wrote OeisA380117.lean, and prepared paper/oeis_a380117.tex."
+
+fidelity:
+  divergences: >-
+    None. The sequence OeisA380117.a is defined identically over Z as
+    a(n) = n - sum_{k in Icc 1 n} (expMangoldt k - primeOrZero k), where
+    expMangoldt k is k.minFac (as an integer) if IsPrimePow k and 1 otherwise
+    (OEIS A014963) and primeOrZero k is k if k.Prime and 0 otherwise (OEIS
+    A061397); equivalence with Luschny's Maple divisor-lcm quotient
+    k / lcm(divisors(k) \ {1, k}) and Eldar's identity A380118(n) = A072107(n)
+    - A034387(n) is proved in expMangoldt_eq_mapleExpLambda and
+    sumProperPrimePow_eq_eldar. Because a(n) also takes the value 0, infinitely
+    many sign changes is formalized both as infinitude of {n >= 1 | 0 < a n} and
+    {n >= 1 | a n < 0} (a_sign_changes_infinitely_often) and as explicit
+    alternating pairs N <= m < k with 0 < a m and a k < 0 for every N
+    (a_strict_sign_alternation).
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Shubham Milind Phal"
+  notes: "Verified via the Lean 4 kernel and official comparator across all twenty exported theorems (zero sorry, zero decide tactic or native_decide, zero set_option or maxHeartbeats overrides, depending solely on propext, Classical.choice, and Quot.sound), independent numerical verification of a(n), Delta(n), and R(n) for 1 <= n <= 10^6 (including exact parity with all 79 terms on OEIS A380117) and of the critical-line Fejer sums, verbatim fidelity audit against OEIS A380117 and A380118, and programmatic declaration-level alignment check against paper/oeis_a380117.tex."
+
+alignment:
+  namespace: "OeisA380117"
+  statements:
+    - source: "Proposition 2.1(1) (paper/oeis_a380117.tex); Luschny divisor-lcm formula for A014963"
+      lean: "OeisA380117.expMangoldt_eq_mapleExpLambda"
+      module: "OeisA380117"
+      status: "proved"
+      note: "Proves expMangoldt k = mapleExpLambda k = k / lcm(divisors(k) \ {1, k}) for all k >= 1."
+    - source: "Proposition 2.1(2) (paper/oeis_a380117.tex); Amiram Eldar's identity for OEIS A380118"
+      lean: "OeisA380117.sumProperPrimePow_eq_eldar"
+      module: "OeisA380117"
+      status: "proved"
+      note: "Proves sumProperPrimePow n = sum_{k=1}^n expMangoldt k - sumPrimes n for all n."
+    - source: "Proposition 2.1(3) (paper/oeis_a380117.tex); three-way step recurrence for OEIS A380117"
+      lean: "OeisA380117.a_step"
+      module: "OeisA380117"
+      status: "proved"
+      note: "Proves a(n + 1) - a(n) equals 1 if n + 1 is prime, 1 - minFac(n + 1) if n + 1 is a composite prime power, and 0 otherwise."
+    - source: "Proposition 2.1(4) (paper/oeis_a380117.tex); proper-prime-power formula for a(n)"
+      lean: "OeisA380117.a_eq_primeCount_sub_properPrimePowers"
+      module: "OeisA380117"
+      status: "proved"
+      note: "Proves a(n) = primeCount n - sum_{k in [1, n], IsPrimePow k, not k.Prime} (minFac k - 1)."
+    - source: "Proposition 2.1(5) (paper/oeis_a380117.tex); exponent-stratified formula for a(n)"
+      lean: "OeisA380117.a_eq_primeCount_sub_exponent_sum"
+      module: "OeisA380117"
+      status: "proved"
+      note: "Proves a(n) = primeCount n - sum_{e=2}^n sum_{p <= n prime, p^e <= n} (p - 1)."
+    - source: "Proposition 2.2 (paper/oeis_a380117.tex); certified initial values and first four sign flips of A380117"
+      lean: "OeisA380117.a_initial_sign_witnesses"
+      module: "OeisA380117"
+      status: "proved"
+      note: "Certifies a(1) = 0, a(2) = 1, a(24) = 4, a(25) = 0, a(27) = -2, a(41) = 1, a(48) = 3, a(49) = -3, a(71) = 1, and a(79) = 3."
+    - source: "Proposition 2.3 (paper/oeis_a380117.tex); uniform O(n^(2/3)) bound on higher-prime-power remainder"
+      lean: "OeisA380117.abs_higherPrimePowerBias_le"
+      module: "OeisA380117"
+      status: "proved"
+      note: "Proves |higherPrimePowerBias n| <= 4 * n^(2/3) for every integer n >= 1."
+    - source: "Lemma 3.1 (paper/oeis_a380117.tex); negativity and nonvanishing of zeta on (0, 1)"
+      lean: "OeisA380117.riemannZeta_neg_on_unit_interval"
+      module: "OeisA380117"
+      status: "proved"
+      note: "Proves Re(riemannZeta sigma) < 0 and riemannZeta sigma != 0 for every real sigma in (0, 1)."
+    - source: "Proposition 3.2 (paper/oeis_a380117.tex); entireness, functional equation, and zeros of completedXi"
+      lean: "OeisA380117.completedXi_entire_and_symm"
+      module: "OeisA380117"
+      status: "proved"
+      note: "Proves completedXi is entire on C, satisfies completedXi(1 - s) = completedXi(s), and vanishes precisely at nontrivial zeros of riemannZeta in 0 < Re(s) < 1."
+    - source: "Theorem 3.6 (paper/oeis_a380117.tex); sharp averaged-Jensen Riemann-von Mangoldt zero-density lower bound"
+      lean: "OeisA380117.zetaZeroCount_jensen_lower_bound"
+      module: "OeisA380117"
+      status: "proved"
+      note: "Proves that for every c < 1/(2 pi) and T_0 in R there exists T >= T_0 with c * T * log T <= zetaZeroCount T."
+    - source: "Corollary 3.7 (paper/oeis_a380117.tex); critical-strip enclosure of zetaZeroSup"
+      lean: "OeisA380117.zetaZeroSup_mem_Icc"
+      module: "OeisA380117"
+      status: "proved"
+      note: "Proves 1/2 <= zetaZeroSup <= 1."
+    - source: "Theorem 4.2 (paper/oeis_a380117.tex); Mellin logarithmic-derivative factorization"
+      lean: "OeisA380117.seqMellin_logDeriv_decomposition"
+      module: "OeisA380117"
+      status: "proved"
+      note: "Exhibits H analytic on Re(s) > 2/3 such that d/ds(s * seqMellin s) = zeta'(s)/zeta(s) - 2 zeta'(2s - 1)/zeta(2s - 1) + 2 zeta'(4s - 2)/zeta(4s - 2) + H(s) for all Re(s) > 1."
+    - source: "Theorem 5.4 (paper/oeis_a380117.tex); off-critical two-sided Landau Mellin oscillation"
+      lean: "OeisA380117.a_offCritical_oscillation"
+      module: "OeisA380117"
+      status: "proved"
+      note: "Assuming zetaZeroSup > 1/2, proves both a(n) > n^sigma and a(n) < -n^sigma infinitely often for every sigma < (1 + zetaZeroSup)/2."
+    - source: "Theorem 6.4 (paper/oeis_a380117.tex); critical-line Ingham-Fejer-Poisson-Dirichlet super-bias oscillation"
+      lean: "OeisA380117.a_critical_fejer_oscillation"
+      module: "OeisA380117"
+      status: "proved"
+      note: "Assuming the Riemann Hypothesis, proves both a(n) > K n^(3/4) / log n and a(n) < -K n^(3/4) / log n infinitely often for every K in R."
+    - source: "Theorem 1.1(a) (paper/oeis_a380117.tex); unconditional super-bias oscillation of OEIS A380117"
+      lean: "OeisA380117.a_unconditional_super_bias_oscillation"
+      module: "OeisA380117"
+      status: "proved"
+      note: "Proves unconditionally that for every K in R, both {n >= 2 | K n^(3/4) / log n < a(n)} and {n >= 2 | a(n) < -K n^(3/4) / log n} are infinite."
+    - source: "Theorem 1.1(b) (paper/oeis_a380117.tex); unconditional exponent oscillation of OEIS A380117"
+      lean: "OeisA380117.a_unconditional_exponent_oscillation"
+      module: "OeisA380117"
+      status: "proved"
+      note: "Proves unconditionally that for every sigma < (1 + zetaZeroSup)/2, both {n >= 1 | n^sigma < a(n)} and {n >= 1 | a(n) < -n^sigma} are infinite."
+    - source: "Theorem 1.3(a) (paper/oeis_a380117.tex); unconditional super-bias oscillation of pi(n) - sum_{p^2 <= n} p"
+      lean: "OeisA380117.primeSquareRace_unconditional_oscillation"
+      module: "OeisA380117"
+      status: "proved"
+      note: "Proves unconditionally that for every K in R, primeSquareRace n exceeds K n^(3/4) / log n infinitely often and falls below -K n^(3/4) / log n infinitely often."
+    - source: "Theorem 1.3(b) (paper/oeis_a380117.tex); unconditional super-bias oscillation of pi(m^2) - sum_{p <= m} p"
+      lean: "OeisA380117.primeCount_sq_sub_sumPrimes_oscillation"
+      module: "OeisA380117"
+      status: "proved"
+      note: "Proves unconditionally that for every K in R, pi(m^2) - sum_{p <= m} p exceeds K m^(3/2) / log m infinitely often and falls below -K m^(3/2) / log m infinitely often."
+    - source: "Corollary 1.2 (paper/oeis_a380117.tex); unconditional resolution of Peter Luschny's OEIS A380117 conjecture"
+      lean: "OeisA380117.a_sign_changes_infinitely_often"
+      module: "OeisA380117"
+      status: "proved"
+      note: "Proves unconditionally that {n >= 1 | 0 < a(n)} and {n >= 1 | a(n) < 0} are both infinite, resolving Peter Luschny's OEIS A380117 sign-change conjecture."
+    - source: "Corollary 1.2 (paper/oeis_a380117.tex); alternating sign-change pairs for OEIS A380117"
+      lean: "OeisA380117.a_strict_sign_alternation"
+      module: "OeisA380117"
+      status: "proved"
+      note: "Proves unconditionally that for every N in N there exist m, k in N with N <= m < k, 0 < a(m), and a(k) < 0."
+
+acknowledgements: "Built with Lean 4 and Mathlib by the mathlib community. Problem statement sourced from OEIS sequence A380117 (Peter Luschny, January 30, 2025), with companion sequence A380118 (Peter Luschny and Amiram Eldar, January 30, 2025)."
